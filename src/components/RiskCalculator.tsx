@@ -37,19 +37,21 @@ export const RiskCalculator: React.FC<RiskCalculatorProps> = ({
   });
 
   return (
-    <div className="rounded-2xl border border-emerald-300/12 bg-[#0c1613] p-5">
+    <div className="pro-card rounded-2xl p-5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-emerald-400" />
-          <h3 className="text-sm font-semibold text-[#ecfdf5]">Bankroll & Level 1–4 Planner</h3>
+          <Calculator className="h-4 w-4 text-blue-600" />
+          <h3 className="text-sm font-semibold text-slate-900">Bankroll & Level 1–4 Planner</h3>
         </div>
-        <div className="flex items-center gap-1 rounded-lg border border-emerald-300/10 bg-[#060c0a] p-0.5">
+        <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
           {(['৳', '₹', '$'] as const).map((cur) => (
             <button
               key={cur}
               onClick={() => onChange({ ...config, currency: cur })}
               className={`min-h-[28px] w-7 rounded text-xs font-bold transition-colors ${
-                config.currency === cur ? 'bg-emerald-400 text-[#04140e]' : 'text-emerald-100/55 hover:text-[#ecfdf5]'
+                config.currency === cur
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-500 hover:text-slate-900'
               }`}
             >
               {cur}
@@ -60,7 +62,7 @@ export const RiskCalculator: React.FC<RiskCalculatorProps> = ({
 
       <div className="mt-4 grid grid-cols-3 gap-2.5">
         <label className="block">
-          <span className="text-[11px] text-emerald-100/55">Base Unit</span>
+          <span className="text-[11px] font-medium text-slate-500">Base Unit</span>
           <input
             type="number"
             min={1}
@@ -69,11 +71,11 @@ export const RiskCalculator: React.FC<RiskCalculatorProps> = ({
             onChange={(e) =>
               onChange({ ...config, baseUnit: Math.max(1, parseFloat(e.target.value) || 1) })
             }
-            className="mt-1 min-h-[38px] w-full rounded-lg border border-emerald-300/12 bg-[#060c0a] px-2.5 font-mono-num text-xs font-semibold text-[#ecfdf5] focus:border-emerald-400/60 focus:outline-none"
+            className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono-num text-xs font-semibold text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-emerald-100/55">Stop-Loss (u)</span>
+          <span className="text-[11px] font-medium text-slate-500">Stop-Loss (u)</span>
           <input
             type="number"
             min={1}
@@ -82,51 +84,54 @@ export const RiskCalculator: React.FC<RiskCalculatorProps> = ({
             onChange={(e) =>
               onChange({ ...config, stopLossUnits: Math.max(1, parseFloat(e.target.value) || 1) })
             }
-            className="mt-1 min-h-[38px] w-full rounded-lg border border-emerald-300/12 bg-[#060c0a] px-2.5 font-mono-num text-xs font-semibold text-rose-300 focus:border-emerald-400/60 focus:outline-none"
+            className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono-num text-xs font-semibold text-rose-600 focus:border-blue-500 focus:bg-white focus:outline-none"
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-emerald-100/55">Target (u)</span>
+          <span className="text-[11px] font-medium text-slate-500">Target (u)</span>
           <input
             type="number"
             min={1}
             step={1}
             value={config.targetProfitUnits}
             onChange={(e) =>
-              onChange({ ...config, targetProfitUnits: Math.max(1, parseFloat(e.target.value) || 1) })
+              onChange({
+                ...config,
+                targetProfitUnits: Math.max(1, parseFloat(e.target.value) || 1),
+              })
             }
-            className="mt-1 min-h-[38px] w-full rounded-lg border border-emerald-300/12 bg-[#060c0a] px-2.5 font-mono-num text-xs font-semibold text-emerald-300 focus:border-emerald-400/60 focus:outline-none"
+            className="mt-1 min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono-num text-xs font-semibold text-emerald-600 focus:border-blue-500 focus:bg-white focus:outline-none"
           />
         </label>
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-lg border border-emerald-300/10 bg-[#08110e]">
+      <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-emerald-300/10 text-[11px] text-emerald-100/55">
-              <th className="px-3 py-2 font-medium">Level</th>
-              <th className="px-3 py-2 font-medium text-right">Stake</th>
-              <th className="px-3 py-2 font-medium text-right">Total Risk</th>
-              <th className="px-3 py-2 font-medium text-right">Gate</th>
+            <tr className="border-b border-slate-200 bg-white text-[11px] text-slate-500">
+              <th className="px-3 py-2 font-semibold">Level</th>
+              <th className="px-3 py-2 text-right font-semibold">Stake</th>
+              <th className="px-3 py-2 text-right font-semibold">Total Risk</th>
+              <th className="px-3 py-2 text-right font-semibold">Gate</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-emerald-300/[0.06] font-mono-num">
+          <tbody className="divide-y divide-slate-200/80 font-mono-num">
             {rows.map((r) => {
               const isCur = r.level === currentLevel;
               return (
-                <tr key={r.level} className={isCur ? 'bg-emerald-400/10' : ''}>
-                  <td className="px-3 py-2 font-semibold text-[#ecfdf5]">
-                    L{r.level} <span className="text-emerald-100/40">×{r.mult}</span>
+                <tr key={r.level} className={isCur ? 'bg-blue-50' : ''}>
+                  <td className="px-3 py-2 font-semibold text-slate-900">
+                    L{r.level} <span className="text-slate-400">×{r.mult}</span>
                   </td>
-                  <td className="px-3 py-2 text-right font-semibold text-emerald-300">
+                  <td className="px-3 py-2 text-right font-semibold text-blue-700">
                     {config.currency}
                     {r.stake.toLocaleString()}
                   </td>
-                  <td className="px-3 py-2 text-right text-emerald-100/75">
+                  <td className="px-3 py-2 text-right text-slate-700">
                     {config.currency}
                     {r.cumulative.toLocaleString()}
                   </td>
-                  <td className="px-3 py-2 text-right text-emerald-100/50">≥{r.gate}%</td>
+                  <td className="px-3 py-2 text-right text-slate-500">≥{r.gate}%</td>
                 </tr>
               );
             })}
@@ -134,12 +139,25 @@ export const RiskCalculator: React.FC<RiskCalculatorProps> = ({
         </table>
       </div>
 
-      <div className="mt-3 flex flex-wrap justify-between gap-2 text-[11px] text-emerald-100/55 font-mono-num">
+      <div className="mt-3 flex flex-wrap justify-between gap-2 font-mono-num text-[11px] text-slate-600">
         <span>
-          Reserve ({totalDrawdownUnits}u): <strong className="text-[#ecfdf5]">{config.currency}{totalCapitalRequired.toLocaleString()}</strong>
+          Reserve ({totalDrawdownUnits}u):{' '}
+          <strong className="text-slate-900">
+            {config.currency}
+            {totalCapitalRequired.toLocaleString()}
+          </strong>
         </span>
         <span>
-          SL: <strong className="text-rose-400">{config.currency}{stopLossAmount.toLocaleString()}</strong> · TP: <strong className="text-emerald-300">{config.currency}{targetProfitAmount.toLocaleString()}</strong>
+          SL:{' '}
+          <strong className="text-rose-600">
+            {config.currency}
+            {stopLossAmount.toLocaleString()}
+          </strong>{' '}
+          · TP:{' '}
+          <strong className="text-emerald-600">
+            {config.currency}
+            {targetProfitAmount.toLocaleString()}
+          </strong>
         </span>
       </div>
     </div>

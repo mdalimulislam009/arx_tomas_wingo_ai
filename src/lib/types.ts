@@ -41,6 +41,15 @@ export interface StreakInfo {
   len: number;
 }
 
+export type MarketRegime = 'CHOP' | 'TREND' | 'BALANCED';
+export type ConfidenceGrade = 'S' | 'A' | 'B' | 'C';
+
+export interface NumberPickDetail {
+  n: number;
+  pct: number;
+  tag: 'Color Fit' | 'Due Gap' | 'Hot Digit' | 'Transition';
+}
+
 export interface MuseSystemConfig {
   systemName: string;
   version: string;
@@ -168,6 +177,10 @@ export interface SignalData {
   color: 'GREEN' | 'RED';
   colorAgree: number;
   numbers: number[];
+  numberDetails?: NumberPickDetail[];
+  confidenceGrade?: ConfidenceGrade;
+  regime?: MarketRegime;
+  chopRate?: number;
   votes: MethodVote[];
   colorVotes?: MethodVote[];
   streak: StreakInfo;

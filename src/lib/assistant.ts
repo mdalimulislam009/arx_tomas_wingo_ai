@@ -48,25 +48,34 @@ export function formatSignalSummary(
     ? `${sig.size} (${lang === 'en' ? 'skip-cap active' : 'স্কিপ-ক্যাপ'})`
     : sig.size;
 
+  const ownTwo = (sig.numbers || []).slice(0, 2);
+  const detailsText = sig.numberDetails?.length
+    ? sig.numberDetails.map((d) => `${d.n} (${d.tag})`).join(', ')
+    : ownTwo.join(', ');
+  const grade = sig.confidenceGrade ?? (sig.skip ? 'C' : sig.agree >= 56 ? 'A' : 'B');
+  const regime = sig.regime ?? 'BALANCED';
+
   if (lang === 'en') {
     return [
       `ARX TOMAS AI · WinGo ${dur} · Period ${period}`,
+      `Signal: ${verdict} [Grade ${grade} · ${regime}]`,
+      `Own 2 Numbers: ${detailsText}`,
       `Level: ${sig.cooldownRem > 0 ? `COOLDOWN (${sig.cooldownRem} left → L1)` : `Level ${sig.level}/4 · ×${sig.mult} unit · Gate ${sig.gate}%`}`,
-      `Signal: ${verdict} · ${sig.color} · Agreement ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal})`,
+      `Consensus: ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} methods) · Color lean: ${sig.color}`,
       sig.seq ? `Sequence-${sig.seq.k}: seen ${sig.seq.matches}× before (BIG ${sig.seq.nextBig} / SMALL ${sig.seq.nextSmall})` : null,
-      `Numbers: ${sig.numbers.join(', ')}`,
-      `Note: Agreement reflects model consensus, not a win guarantee.`,
+      `Risk Management: Results are random. Stick to your base unit & daily stop-loss.`,
     ]
       .filter(Boolean)
       .join('\n');
   }
   return [
     `ARX TOMAS AI · WinGo ${dur} · পিরিয়ড ${period}`,
+    `সিগন্যাল: ${verdict} [গ্রেড ${grade} · ${regime}]`,
+    `নিজস্ব ২ নম্বর: ${detailsText}`,
     `লেভেল: ${sig.cooldownRem > 0 ? `COOLDOWN (আরও ${sig.cooldownRem} পিরিয়ড, তারপর L1)` : `Level ${sig.level}/4 · ×${sig.mult} unit · Gate ${sig.gate}%`}`,
-    `সিগন্যাল: ${verdict} · ${sig.color} · Agreement ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal})`,
+    `ঐকমত্য: ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} মেথড) · কালার: ${sig.color}`,
     sig.seq ? `Sequence-${sig.seq.k}: আগে ${sig.seq.matches} বার (পরেরটা BIG ${sig.seq.nextBig} / SMALL ${sig.seq.nextSmall})` : null,
-    `নম্বর: ${sig.numbers.join(', ')}`,
-    `নোট: Agreement মানে মডেল ঐকমত্য — জয়ের গ্যারান্টি নয়।`,
+    `রিস্ক ম্যানেজমেন্ট: রেজাল্ট র‍্যান্ডম। বেস ইউনিট ও দৈনিক স্টপ-লস মেনে চলুন।`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -81,13 +90,14 @@ export function formatCopyText(
   style: CopyTemplateStyle
 ): string {
   const period = manual ? `Manual #${manualPeriod}` : `${sig.issue} (${shortIssue(sig.issue)})`;
+  const ownTwo = (sig.numbers || []).slice(0, 2);
   const verdict = sig.skip
-    ? `SKIP (${sig.skipReason === 'cooldown' ? 'COOLDOWN' : 'BELOW GATE'} · lean ${sig.size})`
-    : `${sig.size} / ${sig.color}`;
+    ? `SKIP (lean ${sig.size})`
+    : sig.size;
   const timeStr = fmtTime(new Date());
 
   if (style === 'compact') {
-    return `ARX TOMAS AI · WinGo ${dur} | #${manual ? `M${manualPeriod}` : String(sig.issue).slice(-5)} | ${sig.skip ? `SKIP (${sig.size})` : `${sig.size} · ${sig.color}`} | L${sig.level} (×${sig.mult}) | ${sig.agree.toFixed(1)}% | Top: ${sig.numbers.join(',')}`;
+    return `ARX TOMAS AI · WinGo ${dur} | #${manual ? `M${manualPeriod}` : String(sig.issue).slice(-5)} | ${verdict} | Own 2: ${ownTwo.join(',')} | L${sig.level} (×${sig.mult}) | ${sig.agree.toFixed(1)}%`;
   }
 
   if (style === 'telegram') {
@@ -97,10 +107,11 @@ export function formatCopyText(
       border,
       `• Mode: WinGo ${dur}`,
       `• Period: #${manual ? `M${manualPeriod}` : String(sig.issue).slice(-6)}`,
+      `• Prediction: ${verdict}`,
+      `• Own 2 Numbers: ${ownTwo.join(' · ')}`,
       `• Level: ${sig.cooldownRem > 0 ? `COOLDOWN (${sig.cooldownRem} left)` : `LEVEL ${sig.level}/4 (×${sig.mult} unit)`}`,
-      `• Verdict: ${verdict}`,
-      `• Numbers: ${sig.numbers.join(' · ')}`,
-      `• Consensus: ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} methods · Gate ${sig.gate}%)`,
+      `• Consensus: ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} methods)`,
+      `• Risk Rule: Use base unit & stop-loss`,
       `• Time: ${timeStr}`,
       border,
       sys.templates.copyFooter,
@@ -111,11 +122,11 @@ export function formatCopyText(
     sys.templates.copyHeader,
     `Mode: WinGo ${dur}`,
     `Period: ${period}`,
+    `Prediction: ${verdict}`,
+    `Own 2 Numbers: ${ownTwo.join(', ')}`,
     `Level: ${sig.cooldownRem > 0 ? `COOLDOWN (${sig.cooldownRem} left)` : `${sig.level}/4 · ×${sig.mult} unit · Gate ${sig.gate}%`}`,
-    `Signal: ${verdict}`,
-    `Method confirm: ${sig.confirm}/${sig.confirmTotal}${sig.seq ? ` · Sequence-${sig.seq.k} matches ${sig.seq.matches} (next BIG ${sig.seq.nextBig} / SMALL ${sig.seq.nextSmall})` : ''}`,
-    `Numbers: ${sig.numbers.join(', ')}`,
-    `Agreement: ${sig.agree.toFixed(1)}%`,
+    `Consensus: ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} methods)`,
+    `Risk Management: Protect capital with daily stop-loss`,
     `Time: ${timeStr}`,
     sys.templates.copyFooter,
   ].join('\n');
@@ -123,47 +134,26 @@ export function formatCopyText(
 
 export function buildVoiceAnnouncement(
   sig: SignalData,
-  manual: boolean,
-  manualPeriod: number,
+  _manual: boolean,
+  _manualPeriod: number,
   lang: 'bn' | 'en',
-  settlePrefix: 'win' | 'loss' | null
+  _settlePrefix: 'win' | 'loss' | null
 ): string {
-  const tail = manual ? String(manualPeriod) : String(sig.issue).slice(-3);
-  const prefix =
-    settlePrefix === 'win'
-      ? lang === 'en' ? 'Win! ' : 'উইন হয়েছে! '
-      : settlePrefix === 'loss'
-      ? lang === 'en' ? 'Loss. ' : 'লস হয়েছে। '
-      : '';
-  const lvlBn = ['', 'এক', 'দুই', 'তিন', 'চার'][sig.level] || String(sig.level);
+  const ownTwo = (sig.numbers || []).slice(0, 2);
+  const sizeBn = sig.size === 'BIG' ? 'বিগ' : 'স্মল';
+  const numsEn = ownTwo.join(', ');
+  const numsBn = ownTwo.map((n) => bnDigits(n)).join(', ');
 
+  // Strictly speak ONLY: BIG/SMALL + own 2 numbers + concise risk management reminder
   if (sig.skip) {
-    if (sig.skipReason === 'cooldown') {
-      return (
-        prefix +
-        (lang === 'en'
-          ? `ARX TOMAS AI. Cooldown active. Skip this period. ${sig.cooldownRem} periods left, then level one.`
-          : `এ আর এক্স টমাস এ আই। কুলডাউন চলছে। এই পিরিয়ড স্কিপ করুন। আরও ${bnDigits(sig.cooldownRem)} পিরিয়ড, তারপর লেভেল এক।`)
-      );
-    }
-    return (
-      prefix +
-      (lang === 'en'
-        ? `ARX TOMAS AI. New period ending ${tail.split('').join(' ')}. Level ${sig.level}. Skip this period, agreement is below gate.`
-        : `এ আর এক্স টমাস এ আই। নতুন পিরিয়ড ${bnDigits(tail)}। লেভেল ${lvlBn}। এই পিরিয়ড স্কিপ করুন, এগ্রিমেন্ট গেটের নিচে।`)
-    );
+    return lang === 'en'
+      ? `Skip. Lean ${sig.size}. Numbers ${numsEn}. Protect your balance and follow risk management.`
+      : `স্কিপ। ${sizeBn}। নম্বর ${numsBn}। রিস্ক ম্যানেজমেন্ট মেনে ব্যালেন্স নিরাপদ রাখুন।`;
   }
 
-  const sizeBn = sig.size === 'BIG' ? 'বিগ' : 'স্মল';
-  const colorBn = sig.color === 'GREEN' ? 'গ্রিন' : 'রেড';
-  const numsBn = sig.numbers.map((n) => bnDigits(n)).join(', ');
-
-  return (
-    prefix +
-    (lang === 'en'
-      ? `ARX TOMAS AI signal. Level ${sig.level}. Period ending ${tail.split('').join(' ')}. ${sig.size}, ${sig.color}. Numbers ${sig.numbers.join(', ')}. Agreement ${Math.round(sig.agree)} percent.`
-      : `এ আর এক্স টমাস এ আই সিগন্যাল। লেভেল ${lvlBn}। পিরিয়ড ${bnDigits(tail)}। ${sizeBn}, ${colorBn}। নম্বর ${numsBn}। এগ্রিমেন্ট ${bnDigits(Math.round(sig.agree))} পারসেন্ট।`)
-  );
+  return lang === 'en'
+    ? `${sig.size}. Numbers ${numsEn}. Follow risk management and use a disciplined unit size.`
+    : `${sizeBn}। নম্বর ${numsBn}। রিস্ক ম্যানেজমেন্ট মেনে বেস ইউনিট ব্যবহার করুন।`;
 }
 
 export function generateAssistantReply(
@@ -200,8 +190,8 @@ export function generateAssistantReply(
       });
       text =
         lang === 'en'
-          ? `Muse AI 5-Method Backtest Report (WinGo ${dur}):\n${rows.join('\n')}\n\nFinal weighted consensus: ${sig.size} · ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} agree).`
-          : `Muse AI ৫-মেথড ব্যাকটেস্ট রিপোর্ট (WinGo ${dur}):\n${rows.join('\n')}\n\nচূড়ান্ত ওয়েটেড ঐকমত্য: ${sig.size} · ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} একমত)।`;
+          ? `ARX TOMAS AI 5-Method Backtest Report (WinGo ${dur} · Grade ${sig.confidenceGrade ?? 'A'}):\n${rows.join('\n')}\n\nFinal weighted consensus: ${sig.size} · ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} agree · Regime: ${sig.regime ?? 'BALANCED'}).`
+          : `ARX TOMAS AI ৫-মেথড ব্যাকটেস্ট রিপোর্ট (WinGo ${dur} · গ্রেড ${sig.confidenceGrade ?? 'A'}):\n${rows.join('\n')}\n\nচূড়ান্ত ওয়েটেড ঐকমত্য: ${sig.size} · ${sig.agree.toFixed(1)}% (${sig.confirm}/${sig.confirmTotal} একমত · মার্কেট: ${sig.regime ?? 'BALANCED'})।`;
     }
   } else if (has('সব মোড', 'all mode', 'compare', 'best mode', 'তুলনা', 'কোন মোড', 'স্ক্যান', 'radar', 'scan')) {
     if (!ctx) {
@@ -310,17 +300,24 @@ export function generateAssistantReply(
         ? 'Risk Management: WinGo draws are random — no model can guarantee wins. The Level 1–4 plan controls progression: win resets to L1, loss steps up (×2/×4/×8 raises risk equally), and an L4 loss triggers a short cooldown before resetting. Keep 15× base unit reserve, set a strict daily stop-loss, and follow SKIP signals.'
         : 'রিস্ক ম্যানেজমেন্ট: WinGo-র রেজাল্ট সম্পূর্ণ র‍্যান্ডম — কোনো সিগন্যাল বা Level জয়ের গ্যারান্টি দেয় না। Level 1–4 সিস্টেম শুধু loss-control: জিতলে L1, হারলে পরের লেভেল (×2/×4/×8 ঝুঁকি সমানভাবে বাড়ায়), আর L4-এ হারলে কুলডাউন শেষে L1। ৪ লেভেল কভার করতে ১৫× বেস ইউনিট রাখুন, দৈনিক stop-loss ঠিক করুন, আর SKIP সিগন্যাল মেনে চলুন।';
   } else if (has('কেন', 'why', 'কারণ', 'reason')) {
+    const detailsText = sig?.numberDetails?.length
+      ? sig.numberDetails.map((d) => `${d.n} (${d.tag} ${d.pct}%)`).join(', ')
+      : sig?.numbers.slice(0, 2).join(', ') ?? '—';
     text = !sig
       ? formatSignalSummary(null, dur, manual, manualPeriod, lang)
       : lang === 'en'
-      ? `Why this signal? Last 10 draws had BIG ${sig.last10big}×; current streak is ${sig.streak.side} × ${sig.streak.len}. Strongest votes: ${sig.votes.slice(0, 3).map((v) => `${v.name} (${v.p >= 0.5 ? 'BIG' : 'SMALL'} ${Math.round(Math.max(v.p, 1 - v.p) * 100)}%)`).join(', ')}. Weighted consensus is ${sig.agree.toFixed(1)}% (Gate ${sig.gate}%).`
-      : `কেন এই সিগন্যাল? শেষ ১০ ড্রতে BIG এসেছে ${sig.last10big} বার; এখন ${sig.streak.side} স্ট্রিক × ${sig.streak.len}। শক্তিশালী ভোট: ${sig.votes.slice(0, 3).map((v) => `${v.name} (${v.p >= 0.5 ? 'BIG' : 'SMALL'} ${Math.round(Math.max(v.p, 1 - v.p) * 100)}%)`).join(', ')}। ওয়েটেড ঐকমত্য ${sig.agree.toFixed(1)}% (Gate ${sig.gate}%)।`;
+      ? `AI Reasoning (${dur} · Grade ${sig.confidenceGrade ?? 'A'} · ${sig.regime ?? 'BALANCED'}):\n• Last 10: BIG ${sig.last10big}/10 · Active streak: ${sig.streak.side} ×${sig.streak.len}\n• Strongest votes: ${sig.votes.slice(0, 3).map((v) => `${v.name} (${v.p >= 0.5 ? 'BIG' : 'SMALL'} ${Math.round(Math.max(v.p, 1 - v.p) * 100)}%)`).join(', ')}\n• Own 2 Numbers: ${detailsText}\n• Consensus ${sig.agree.toFixed(1)}% vs Gate ${sig.gate}%`
+      : `AI বিশ্লেষণ (${dur} · গ্রেড ${sig.confidenceGrade ?? 'A'} · ${sig.regime ?? 'BALANCED'}):\n• শেষ ১০ ড্রতে BIG ${sig.last10big} বার · স্ট্রিক ${sig.streak.side} ×${sig.streak.len}\n• শক্তিশালী ভোট: ${sig.votes.slice(0, 3).map((v) => `${v.name} (${v.p >= 0.5 ? 'BIG' : 'SMALL'} ${Math.round(Math.max(v.p, 1 - v.p) * 100)}%)`).join(', ')}\n• নিজস্ব ২ নম্বর: ${detailsText}\n• ঐকমত্য ${sig.agree.toFixed(1)}% বনাম Gate ${sig.gate}%`;
   } else if (has('নম্বর', 'number', 'সংখ্যা', 'কোনটা আসবে')) {
+    const ownTwo = sig ? (sig.numbers || []).slice(0, 2) : [];
+    const detailsText = sig?.numberDetails?.length
+      ? sig.numberDetails.map((d) => `${d.n} (${d.tag} · ${d.pct}%)`).join(' & ')
+      : ownTwo.join(' & ');
     text = !sig
       ? formatSignalSummary(null, dur, manual, manualPeriod, lang)
       : lang === 'en'
-      ? `Top candidate numbers for period ${shortIssue(sig.issue)}: ${sig.numbers.join(', ')} — scored by ${sig.size} / ${sig.color} lean, frequency, transitions, and due-gap. Exact number picks carry the highest variance; use as a hint only.`
-      : `পিরিয়ড ${shortIssue(sig.issue)}-এর সম্ভাব্য নম্বর: ${sig.numbers.join(', ')} — ${sig.size} / ${sig.color} lean, সাম্প্রতিক frequency, transition ও due-gap মিলিয়ে বাছাই করা। নম্বর প্রেডিকশন সবচেয়ে ঝুঁকিপূর্ণ, শুধু হিন্ট হিসেবে নিন।`;
+      ? `Own 2 predicted numbers for ${sig.size} (period ${shortIssue(sig.issue)}): ${detailsText} — selected strictly from the ${sig.size} range (${sig.size === 'BIG' ? '5–9' : '0–4'}) using color lean, recency frequency, Markov transitions, and due-gap. Exact number picks carry high variance — apply risk management.`
+      : `${sig.size} সাইডের নিজস্ব ২টি প্রেডিক্টেড নম্বর (পিরিয়ড ${shortIssue(sig.issue)}): ${detailsText} — ${sig.size === 'BIG' ? '5–9' : '0–4'} রেঞ্জ থেকে কালার লিন, রিসেন্ট ফ্রিকোয়েন্সি, ট্রানজিশন ও ডিউ-গ্যাপ হিসাব করে বাছাই করা। নম্বর প্রেডিকশনে ঝুঁকি বেশি, তাই রিস্ক ম্যানেজমেন্ট মেনে চলুন।`;
   } else if (has('কালার', 'color', 'colour', 'রঙ', 'red', 'green', 'লাল', 'সবুজ')) {
     text = !sig
       ? formatSignalSummary(null, dur, manual, manualPeriod, lang)
@@ -343,8 +340,8 @@ export function generateAssistantReply(
   } else if (has('কী করতে পারো', 'কি করতে পারো', 'what can you', 'সাহায্য', 'help', 'ফিচার')) {
     text =
       lang === 'en'
-        ? 'I am ARX TOMAS AI (Muse AI Engine v1.2). Ask me:\n• "Next signal" or "Why this signal?"\n• "All modes" to compare 30S/1M/3M/5M\n• "Backtest" for 5-method live weights\n• "Hot / Due" for digit gaps & frequency\n• "Dragon" for streak & chop regime\n• "Level plan" for exact stake calculation\n• "API status" for live feeds & Firebase sync'
-        : 'আমি ARX TOMAS AI (Muse AI ইঞ্জিন v1.2)। আমাকে যা জিজ্ঞেস করতে পারেন:\n• "পরের সিগন্যাল" বা "কেন এই সিগন্যাল?"\n• "সব মোড" — 30S/1M/3M/5M তুলনা\n• "ব্যাকটেস্ট" — ৫ মেথডের লাইভ ওয়েট\n• "হট / কোল্ড" — ডিজিট গ্যাপ ও ফ্রিকোয়েন্সি\n• "ড্রাগন" — স্ট্রিক ও চপ রিপোর্ট\n• "লেভেল প্ল্যান" — বর্তমান স্টেক হিসাব\n• "API স্ট্যাটাস" — লাইভ ফিড ও Firebase অবস্থা';
+        ? 'I am ARX TOMAS AI (Quant Engine v1.4). Ask me:\n• "Next signal" or "Why this signal?"\n• "Own 2 numbers" for digit rationale\n• "Risk management" or "Level plan" for exact stake sizing\n• "All modes" to compare 30S/1M/3M/5M\n• "Backtest" for 5-method live weights\n• "Dragon" for streak & chop regime'
+        : 'আমি ARX TOMAS AI (কোয়ান্ট ইঞ্জিন v1.4)। আমাকে যা জিজ্ঞেস করতে পারেন:\n• "পরের সিগন্যাল" বা "কেন এই সিগন্যাল?"\n• "নিজস্ব ২ নম্বর" — ডিজিট বাছাইয়ের কারণ\n• "রিস্ক ম্যানেজমেন্ট" বা "লেভেল প্ল্যান" — স্টেক হিসাব\n• "সব মোড" — 30S/1M/3M/5M তুলনা\n• "ব্যাকটেস্ট" — ৫ মেথডের লাইভ ওয়েট\n• "ড্রাগন" — স্ট্রিক ও চপ রিপোর্ট';
   } else if (has('সালাম', 'হ্যালো', 'hello', 'hi', 'হাই', 'আসসালামু', 'কেমন আছো', 'কেমন আছেন')) {
     text =
       (lang === 'en'

@@ -1,7 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Search, CheckCircle2, XCircle, Clock, MinusCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Copy,
+  Download,
+  MinusCircle,
+  Search,
+  Sparkles,
+  Target,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import { exportHistoryToCsv } from '../lib/assistant';
-import { ballToneClass, fmtTime, shortIssue } from '../lib/engine';
+import { fmtTime, shortIssue } from '../lib/engine';
+import { NumberBall } from './NumberBall';
 import { issueCmp } from '../lib/firebase';
 import { MODES, type Mode, type SignalHistoryRecord } from '../lib/types';
 
@@ -9,14 +23,29 @@ interface HistoryViewProps {
   signalHistory: Record<string, Record<string, SignalHistoryRecord>>;
   currentDur: Mode;
   onNotify: (msg: string, kind: 'info' | 'win' | 'loss' | 'warn') => void;
+  onClearHistory: (scope: 'ALL' | Mode) => void;
 }
 
-type StatusFilter = 'ALL' | 'WIN' | 'LOSS' | 'SKIP' | 'PENDING';
+type StatusFilter = 'ALL' | 'WIN' | 'LOSS' | 'NUM_HIT' | 'SKIP' | 'PENDING';
 
-export const HistoryView: React.FC<HistoryViewProps> = ({ signalHistory, currentDur, onNotify }) => {
+function isNumberHit(r: SignalHistoryRecord): boolean {
+  if (r.actualNum === undefined || r.actualNum === null) return false;
+  const ownTwo = (r.numbers ?? []).slice(0, 2);
+  return ownTwo.includes(r.actualNum);
+}
+
+export const HistoryView: React.FC<HistoryViewProps> = ({
+  signalHistory,
+  currentDur,
+  onNotify,
+  onClearHistory,
+}) => {
   const [modeFilter, setModeFilter] = useState<'ALL' | Mode>(currentDur);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [search, setSearch] = useState('');
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(40);
+  const [confirmClear, setConfirmClear] = useState<'ALL' | Mode | null>(null);
 
   const allRecords = useMemo(() => {
     const out: SignalHistoryRecord[] = [];
@@ -45,10 +74,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ signalHistory, current
       const res = r.result || 'PENDING';
       if (statusFilter === 'WIN' && res !== 'WIN') return false;
       if (statusFilter === 'LOSS' && res !== 'LOSS') return false;
+      if (statusFilter === 'NUM_HIT' && !isNumberHit(r)) return false;
       if (statusFilter === 'SKIP' && !r.skip && !res.startsWith('SKIP')) return false;
       if (statusFilter === 'PENDING' && res !== 'PENDING') return false;
       if (q) {
-        const hay = `${r.issue} ${r.mode} ${r.prediction} ${r.color ?? ''} ${(r.numbers ?? []).join(' ')} ${res}`.toLowerCase();
+        const ownTwo = (r.numbers ?? []).slice(0, 2).join(' ');
+        const hay = `${r.issue} ${r.mode} ${r.prediction} ${r.color ?? ''} ${ownTwo} ${res}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -60,15 +91,54 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ signalHistory, current
     let losses = 0;
     let skips = 0;
     let pending = 0;
+    let settledWithActual = 0;
+    let numHits = 0;
     filtered.forEach((r) => {
       const res = r.result || 'PENDING';
       if (res === 'WIN') wins++;
       else if (res === 'LOSS') losses++;
       else if (res === 'PENDING') pending++;
       else skips++;
+      if (r.actualNum !== undefined && (r.numbers ?? []).length > 0) {
+        settledWithActual++;
+        if (isNumberHit(r)) numHits++;
+      }
     });
     const issued = wins + losses;
-    return { wins, losses, skips, pending, acc: issued ? (wins / issued) * 100 : null };
+
+    // Compute current W/L streak from newest settled issued signals
+    let streakType: 'WIN' | 'LOSS' | null = null;
+    let streakLen = 0;
+    for (const r of filtered) {
+      if (r.result !== 'WIN' && r.result !== 'LOSS') continue;
+      if (!streakType) {
+        streakType = r.result;
+        streakLen = 1;
+      } else if (r.result === streakType) {
+        streakLen++;
+      } else {
+        break;
+      }
+    }
+
+    const recentForm = filtered
+      .filter((r) => r.result && r.result !== 'PENDING')
+      .slice(0, 20)
+      .reverse();
+
+    return {
+      wins,
+      losses,
+      skips,
+      pending,
+      acc: issued ? (wins / issued) * 100 : null,
+      numHits,
+      settledWithActual,
+      numHitRate: settledWithActual ? (numHits / settledWithActual) * 100 : null,
+      streakType,
+      streakLen,
+      recentForm,
+    };
   }, [filtered]);
 
   const handleExport = () => {
@@ -80,62 +150,229 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ signalHistory, current
     onNotify(`Exported ${filtered.length} rows to CSV`, 'win');
   };
 
+  const handleCopyReport = () => {
+    const accText = summary.acc !== null ? `${summary.acc.toFixed(1)}%` : '—';
+    const numText = summary.numHitRate !== null ? `${summary.numHitRate.toFixed(1)}%` : '—';
+    const latest = filtered
+      .slice(0, 8)
+      .map((r) => {
+        const ownTwo = (r.numbers ?? []).slice(0, 2).join('/');
+        return `${r.mode} ${shortIssue(r.issue)} · ${r.prediction} [${ownTwo}] → ${r.actualNum ?? '—'} (${r.result || 'PENDING'})`;
+      })
+      .join('\n');
+    const report = [
+      `ARX TOMAS AI — Signal Ledger Summary (${modeFilter})`,
+      `Win Rate: ${accText} · W/L: ${summary.wins}/${summary.losses}`,
+      `Own 2-Number Hit Rate: ${numText} (${summary.numHits}/${summary.settledWithActual})`,
+      `Skipped: ${summary.skips} · Pending: ${summary.pending}`,
+      '──────────────────',
+      latest || 'No recent records',
+    ].join('\n');
+
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(report).then(
+        () => onNotify('Ledger summary copied', 'win'),
+        () => onNotify('Copy failed', 'loss')
+      );
+    } else {
+      onNotify('Clipboard unavailable', 'warn');
+    }
+  };
+
+  const shown = filtered.slice(0, visibleCount);
+
   return (
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-emerald-300">Firebase & Local Ledger</p>
-          <h2 className="mt-0.5 text-xl font-bold tracking-tight text-[#ecfdf5]">Signal History Archive</h2>
-          <p className="mt-0.5 text-xs text-emerald-100/55">
-            {allRecords.length} total recorded signals · Exact-issue locked predictions & settled outcomes
+          <p className="text-xs font-semibold text-blue-600">ARX TOMAS AI · Verified Ledger</p>
+          <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-900">
+            Premium Signal History
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {allRecords.length} locked predictions · BIG/SMALL + exact Own 2-Number hit tracking
           </p>
         </div>
 
-        <button
-          onClick={handleExport}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-emerald-400 px-4 text-xs font-bold text-[#04140e] transition-colors hover:bg-emerald-300 whitespace-nowrap shrink-0"
-        >
-          <Download className="h-4 w-4" />
-          Export CSV ({filtered.length})
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={handleCopyReport}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 whitespace-nowrap shrink-0"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            Copy Report
+          </button>
+          <button
+            onClick={handleExport}
+            className="pro-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap shrink-0"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV ({filtered.length})
+          </button>
+          <button
+            onClick={() => setConfirmClear(modeFilter)}
+            disabled={allRecords.length === 0}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 shadow-xs transition-colors hover:border-rose-300 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Clear {modeFilter === 'ALL' ? 'All' : modeFilter}
+          </button>
+        </div>
       </div>
 
-      {/* Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-emerald-300/12 bg-[#0c1613] p-4">
-          <div className="text-xs text-emerald-100/55">Issued Win Rate</div>
-          <div className="mt-1 font-mono-num text-xl font-bold text-emerald-300">
+      {/* Inline Clear Confirmation Banner (no window.confirm) */}
+      {confirmClear !== null && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900">
+          <div>
+            <strong className="font-bold">
+              Clear {confirmClear === 'ALL' ? 'ALL modes' : `WinGo ${confirmClear}`} signal history?
+            </strong>{' '}
+            <span className="text-rose-700">
+              This removes saved ledger records and resets W/L stats (live draws stay intact).
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {confirmClear !== 'ALL' && (
+              <button
+                onClick={() => setConfirmClear('ALL')}
+                className="min-h-[34px] rounded-lg border border-rose-200 bg-white px-3 font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap"
+              >
+                Clear All Modes
+              </button>
+            )}
+            <button
+              onClick={() => {
+                onClearHistory(confirmClear);
+                setConfirmClear(null);
+                setExpandedKey(null);
+              }}
+              className="min-h-[34px] rounded-lg bg-rose-600 px-3.5 font-bold text-white shadow-xs hover:bg-rose-700 whitespace-nowrap"
+            >
+              Confirm Clear
+            </button>
+            <button
+              onClick={() => setConfirmClear(null)}
+              className="min-h-[34px] rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-600 hover:bg-slate-50 whitespace-nowrap"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Premium KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="pro-card rounded-2xl p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Issued Win Rate</span>
+            <span className="font-mono-num text-[11px] font-semibold text-blue-600">
+              {summary.streakLen > 0 ? `${summary.streakType === 'WIN' ? 'W' : 'L'}×${summary.streakLen}` : '—'}
+            </span>
+          </div>
+          <div className="mt-1.5 font-mono-num text-2xl font-extrabold text-blue-700">
             {summary.acc !== null ? `${summary.acc.toFixed(1)}%` : '—'}
           </div>
-        </div>
-        <div className="rounded-xl border border-emerald-300/12 bg-[#0c1613] p-4">
-          <div className="text-xs text-emerald-100/55">Wins / Losses</div>
-          <div className="mt-1 font-mono-num text-xl font-bold">
-            <span className="text-emerald-400">{summary.wins}</span>
-            <span className="mx-1.5 text-emerald-100/30">/</span>
-            <span className="text-rose-400">{summary.losses}</span>
+          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-blue-600 transition-all duration-500"
+              style={{ width: `${summary.acc !== null ? Math.min(100, summary.acc) : 0}%` }}
+            />
           </div>
         </div>
-        <div className="rounded-xl border border-emerald-300/12 bg-[#0c1613] p-4">
-          <div className="text-xs text-emerald-100/55">Skipped Periods</div>
-          <div className="mt-1 font-mono-num text-xl font-bold text-amber-300">{summary.skips}</div>
+
+        <div className="pro-card rounded-2xl p-4">
+          <div className="text-xs font-medium text-slate-500">Wins / Losses</div>
+          <div className="mt-1.5 font-mono-num text-2xl font-extrabold">
+            <span className="text-emerald-600">{summary.wins}</span>
+            <span className="mx-1.5 text-slate-300">/</span>
+            <span className="text-rose-600">{summary.losses}</span>
+          </div>
+          <p className="mt-2 font-mono-num text-[11px] text-slate-500">
+            Total issued: {summary.wins + summary.losses} signals
+          </p>
         </div>
-        <div className="rounded-xl border border-emerald-300/12 bg-[#0c1613] p-4">
-          <div className="text-xs text-emerald-100/55">Pending Settle</div>
-          <div className="mt-1 font-mono-num text-xl font-bold text-emerald-100/75">{summary.pending}</div>
+
+        <div className="pro-card rounded-2xl p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Own 2-Number Hits</span>
+            <Target className="h-3.5 w-3.5 text-blue-600" />
+          </div>
+          <div className="mt-1.5 font-mono-num text-2xl font-extrabold text-slate-900">
+            {summary.numHitRate !== null ? `${summary.numHitRate.toFixed(1)}%` : '—'}
+          </div>
+          <p className="mt-2 font-mono-num text-[11px] text-slate-500">
+            {summary.numHits} exact hit(s) / {summary.settledWithActual} settled
+          </p>
+        </div>
+
+        <div className="pro-card rounded-2xl p-4">
+          <div className="text-xs font-medium text-slate-500">Skipped / Pending</div>
+          <div className="mt-1.5 font-mono-num text-2xl font-extrabold">
+            <span className="text-amber-600">{summary.skips}</span>
+            <span className="mx-1.5 text-slate-300">/</span>
+            <span className="text-slate-600">{summary.pending}</span>
+          </div>
+          <p className="mt-2 font-mono-num text-[11px] text-slate-500">
+            Risk-protected skips logged
+          </p>
         </div>
       </div>
 
+      {/* Recent 20 Form Strip */}
+      {summary.recentForm.length > 0 && (
+        <div className="pro-card rounded-2xl px-4 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-800">
+              Recent Form (Last {summary.recentForm.length} Settled)
+            </span>
+            <span className="font-mono-num text-[11px] text-slate-400">Oldest → Newest</span>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {summary.recentForm.map((r) => {
+              const isWin = r.result === 'WIN';
+              const isLoss = r.result === 'LOSS';
+              const hitNum = isNumberHit(r);
+              return (
+                <div
+                  key={`form-${r.mode}-${r.issue}`}
+                  title={`${r.mode} ${shortIssue(r.issue)} · ${r.prediction} [${(r.numbers ?? []).slice(0, 2).join(',')}] → ${r.actualNum ?? '—'} (${r.result}${hitNum ? ' ★ NUM HIT' : ''})`}
+                  className={`relative flex h-7 w-7 items-center justify-center rounded-lg font-mono-num text-[11px] font-bold transition-transform hover:scale-110 ${
+                    isWin
+                      ? 'bg-emerald-600 text-white'
+                      : isLoss
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-amber-100 text-amber-800 border border-amber-300'
+                  }`}
+                >
+                  {isWin ? 'W' : isLoss ? 'L' : 'S'}
+                  {hitNum && (
+                    <span
+                      className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-blue-600 ring-2 ring-white"
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-300/12 bg-[#0c1613] p-3">
-        <div className="flex items-center gap-1 rounded-lg border border-emerald-300/10 bg-[#060c0a] p-1">
+      <div className="pro-card flex flex-wrap items-center gap-3 rounded-2xl p-3">
+        <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
           {(['ALL', ...MODES] as Array<'ALL' | Mode>).map((m) => (
             <button
               key={m}
-              onClick={() => setModeFilter(m)}
-              className={`min-h-[34px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                modeFilter === m ? 'bg-emerald-400/20 text-emerald-200' : 'text-emerald-100/55 hover:text-[#ecfdf5]'
+              onClick={() => {
+                setModeFilter(m);
+                setVisibleCount(40);
+              }}
+              className={`min-h-[34px] rounded-lg px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                modeFilter === m
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-white hover:text-slate-900'
               }`}
             >
               {m}
@@ -143,128 +380,350 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ signalHistory, current
           ))}
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-emerald-300/10 bg-[#060c0a] p-1">
-          {(['ALL', 'WIN', 'LOSS', 'SKIP', 'PENDING'] as StatusFilter[]).map((st) => (
+        <div className="thin-scroll flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1">
+          {(
+            [
+              { id: 'ALL', label: 'All' },
+              { id: 'WIN', label: 'WIN' },
+              { id: 'LOSS', label: 'LOSS' },
+              { id: 'NUM_HIT', label: '2-Num Hit' },
+              { id: 'SKIP', label: 'SKIP' },
+              { id: 'PENDING', label: 'Pending' },
+            ] as Array<{ id: StatusFilter; label: string }>
+          ).map((st) => (
             <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={`min-h-[34px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                statusFilter === st ? 'bg-emerald-400/20 text-[#ecfdf5]' : 'text-emerald-100/55 hover:text-[#ecfdf5]'
+              key={st.id}
+              onClick={() => {
+                setStatusFilter(st.id);
+                setVisibleCount(40);
+              }}
+              className={`min-h-[34px] rounded-lg px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                statusFilter === st.id
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-white hover:text-slate-900'
               }`}
             >
-              {st}
+              {st.label}
             </button>
           ))}
         </div>
 
         <div className="relative flex-1 min-w-[180px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-100/40" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search issue, side, number..."
-            className="min-h-[38px] w-full rounded-lg border border-emerald-300/12 bg-[#060c0a] pl-9 pr-3 text-xs text-[#ecfdf5] placeholder:text-emerald-100/35 focus:border-emerald-400/60 focus:outline-none"
+            placeholder="Search issue, BIG/SMALL, digit..."
+            className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
           />
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-emerald-300/12 bg-[#0c1613]">
-        {filtered.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-sm font-medium text-emerald-100/80">No matching signals found</p>
-            <p className="mt-1 text-xs text-emerald-100/45">
-              Signals automatically lock and log here once live draws arrive and settle.
+      {/* Ledger Table / Cards */}
+      <div className="overflow-hidden pro-card rounded-2xl">
+        {shown.length === 0 ? (
+          <div className="p-12 text-center">
+            <Sparkles className="mx-auto mb-2.5 h-7 w-7 text-blue-500/70" />
+            <p className="text-sm font-semibold text-slate-800">No matching signals found</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Signals automatically lock and archive here once live draws arrive and settle.
             </p>
           </div>
         ) : (
-          <div className="thin-scroll overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-emerald-300/10 bg-[#08110e] text-emerald-100/55">
-                  <th className="px-4 py-3 font-semibold">Mode / Period</th>
-                  <th className="px-4 py-3 font-semibold">Prediction</th>
-                  <th className="px-4 py-3 font-semibold">Top Numbers</th>
-                  <th className="px-4 py-3 font-semibold text-right">Agreement</th>
-                  <th className="px-4 py-3 font-semibold text-right">Level</th>
-                  <th className="px-4 py-3 font-semibold">Actual</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold text-right">Time</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-emerald-300/[0.06]">
-                {filtered.slice(0, 120).map((r) => {
-                  const res = r.result || 'PENDING';
-                  return (
-                    <tr key={`${r.mode}-${r.issue}`} className="transition-colors hover:bg-emerald-400/[0.03]">
-                      <td className="px-4 py-3 font-mono-num">
-                        <span className="font-semibold text-[#ecfdf5]">{r.mode}</span>
-                        <span className="mx-1.5 text-emerald-100/30">·</span>
-                        <span className="text-emerald-100/75">{shortIssue(r.issue)}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`font-semibold ${r.prediction === 'BIG' ? 'text-emerald-400' : 'text-rose-400'}`}>
+          <>
+            {/* Desktop Premium Table */}
+            <div className="thin-scroll hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[780px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th className="px-4 py-3 font-semibold">Mode / Period</th>
+                    <th className="px-4 py-3 font-semibold">Prediction</th>
+                    <th className="px-4 py-3 font-semibold">Own 2 Numbers</th>
+                    <th className="px-4 py-3 font-semibold text-right">Agreement</th>
+                    <th className="px-4 py-3 font-semibold text-right">Level</th>
+                    <th className="px-4 py-3 font-semibold">Actual</th>
+                    <th className="px-4 py-3 font-semibold">Result</th>
+                    <th className="px-4 py-3 font-semibold text-right">Time</th>
+                    <th className="w-10 px-2 py-3" aria-label="Expand" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {shown.map((r) => {
+                    const key = `${r.mode}-${r.issue}`;
+                    const res = r.result || 'PENDING';
+                    const ownTwo = (r.numbers ?? []).slice(0, 2);
+                    const hitNum = isNumberHit(r);
+                    const isOpen = expandedKey === key;
+
+                    return (
+                      <React.Fragment key={key}>
+                        <tr
+                          onClick={() => setExpandedKey(isOpen ? null : key)}
+                          className={`cursor-pointer transition-colors ${
+                            isOpen ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <td className="px-4 py-3 font-mono-num">
+                            <span className="font-bold text-slate-900">{r.mode}</span>
+                            <span className="mx-1.5 text-slate-300">·</span>
+                            <span className="text-slate-600">{shortIssue(r.issue)}</span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`font-extrabold ${
+                                r.prediction === 'BIG' ? 'text-emerald-600' : 'text-rose-600'
+                              }`}
+                            >
+                              {r.prediction}
+                            </span>
+                            {r.skip && (
+                              <span className="ml-1.5 font-mono-num text-[10px] font-bold text-amber-600">
+                                (SKIP)
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1.5">
+                              {ownTwo.length ? (
+                                ownTwo.map((n, idx) => {
+                                  const matched = r.actualNum === n;
+                                  return (
+                                    <NumberBall
+                                      key={`${key}-num-${idx}`}
+                                      num={n}
+                                      sizeClass="h-7 w-7"
+                                      textClass="text-[11px]"
+                                      className={
+                                        matched ? 'ring-2 ring-blue-600 ring-offset-1 ring-offset-white' : ''
+                                      }
+                                    />
+                                  );
+                                })
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                              {hitNum && (
+                                <span className="ml-1 font-mono-num text-[10px] font-bold text-blue-700">
+                                  HIT
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono-num">
+                            {r.agreement !== null && r.agreement !== undefined ? (
+                              <div className="inline-flex flex-col items-end gap-1">
+                                <span className="font-semibold text-slate-800">
+                                  {Number(r.agreement).toFixed(1)}%
+                                </span>
+                                <div className="h-1 w-14 overflow-hidden rounded-full bg-slate-200">
+                                  <div
+                                    className="h-full rounded-full bg-blue-600"
+                                    style={{ width: `${Math.min(100, Number(r.agreement))}%` }}
+                                  />
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono-num font-medium text-slate-700">
+                            L{r.level || 1} ×{r.mult || 1}
+                          </td>
+                          <td className="px-4 py-3">
+                            {r.actualNum !== undefined ? (
+                              <div className="inline-flex items-center gap-2 font-mono-num">
+                                <NumberBall
+                                  num={r.actualNum}
+                                  sizeClass="h-7 w-7"
+                                  textClass="text-[11px]"
+                                />
+                                <span
+                                  className={`font-semibold ${
+                                    r.actualSize === 'BIG' ? 'text-emerald-600' : 'text-rose-600'
+                                  }`}
+                                >
+                                  {r.actualSize}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {res === 'WIN' ? (
+                              <span className="inline-flex items-center gap-1 font-bold text-emerald-600">
+                                <CheckCircle2 className="h-3.5 w-3.5" /> WIN
+                              </span>
+                            ) : res === 'LOSS' ? (
+                              <span className="inline-flex items-center gap-1 font-bold text-rose-600">
+                                <XCircle className="h-3.5 w-3.5" /> LOSS
+                              </span>
+                            ) : res === 'PENDING' ? (
+                              <span className="inline-flex items-center gap-1 font-medium text-slate-500">
+                                <Clock className="h-3.5 w-3.5" /> Pending
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
+                                <MinusCircle className="h-3.5 w-3.5" /> {res}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono-num text-slate-500">
+                            {r.createdAt ? fmtTime(r.createdAt) : '—'}
+                          </td>
+                          <td className="px-2 py-3 text-slate-400">
+                            {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          </td>
+                        </tr>
+
+                        {isOpen && (
+                          <tr className="bg-blue-50/40">
+                            <td colSpan={9} className="px-5 py-3.5">
+                              <div className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                    Full Period ID
+                                  </div>
+                                  <div className="mt-0.5 font-mono-num font-semibold text-slate-800 break-all">
+                                    {r.issue}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                    Gate & Color Lean
+                                  </div>
+                                  <div className="mt-0.5 font-mono-num font-semibold text-slate-800">
+                                    Gate ≥{r.gate ?? '—'}% · {r.color ?? '—'}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                    Own 2-Number Check
+                                  </div>
+                                  <div className="mt-0.5 font-mono-num font-semibold text-slate-800">
+                                    {r.actualNum === undefined
+                                      ? `Pending (${ownTwo.join(', ')})`
+                                      : hitNum
+                                      ? `Exact Match (${r.actualNum})`
+                                      : `No match (${ownTwo.join(', ')} vs ${r.actualNum})`}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                    Settled At
+                                  </div>
+                                  <div className="mt-0.5 font-mono-num font-semibold text-slate-800">
+                                    {r.settledAt ? fmtTime(r.settledAt) : 'Awaiting draw'}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Stacked Ledger Cards */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {shown.map((r) => {
+                const key = `m-${r.mode}-${r.issue}`;
+                const res = r.result || 'PENDING';
+                const ownTwo = (r.numbers ?? []).slice(0, 2);
+                const hitNum = isNumberHit(r);
+                return (
+                  <div key={key} className="p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-mono-num text-xs">
+                        <span className="font-bold text-slate-900">{r.mode}</span>
+                        <span className="mx-1.5 text-slate-300">·</span>
+                        <span className="text-slate-600">{shortIssue(r.issue)}</span>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-bold ${
+                          res === 'WIN'
+                            ? 'text-emerald-600'
+                            : res === 'LOSS'
+                            ? 'text-rose-600'
+                            : res === 'PENDING'
+                            ? 'text-slate-500'
+                            : 'text-amber-600'
+                        }`}
+                      >
+                        {res}
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`font-mono-num text-base font-extrabold ${
+                            r.prediction === 'BIG' ? 'text-emerald-600' : 'text-rose-600'
+                          }`}
+                        >
                           {r.prediction}
                         </span>
-                        {r.color && (
-                          <span className="ml-1.5 text-slate-400">· {r.color}</span>
+                        <div className="flex items-center gap-1">
+                          {ownTwo.map((n, idx) => (
+                            <NumberBall
+                              key={`${key}-${idx}`}
+                              num={n}
+                              sizeClass="h-6.5 w-6.5"
+                              textClass="text-[11px]"
+                              className={
+                                r.actualNum === n ? 'ring-2 ring-blue-600 ring-offset-1' : ''
+                              }
+                            />
+                          ))}
+                        </div>
+                        {hitNum && (
+                          <span className="font-mono-num text-[10px] font-bold text-blue-700">HIT</span>
                         )}
-                        {r.skip && (
-                          <span className="ml-1.5 text-amber-400">(SKIP)</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 font-mono-num text-slate-300">
-                        {(r.numbers ?? []).join(', ') || '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono-num text-slate-200">
-                        {r.agreement !== null && r.agreement !== undefined ? `${Number(r.agreement).toFixed(1)}%` : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono-num text-slate-300">
-                        L{r.level || 1} ×{r.mult || 1}
-                      </td>
-                      <td className="px-4 py-3">
+                      </div>
+
+                      <div className="flex items-center gap-2 font-mono-num text-xs">
                         {r.actualNum !== undefined ? (
-                          <div className="inline-flex items-center gap-2 font-mono-num">
-                            <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-white ${ballToneClass(r.actualNum)}`}>
-                              {r.actualNum}
-                            </span>
-                            <span className={r.actualSize === 'BIG' ? 'text-emerald-400' : 'text-rose-400'}>
-                              {r.actualSize}
-                            </span>
-                          </div>
+                          <NumberBall
+                            num={r.actualNum}
+                            sizeClass="h-6.5 w-6.5"
+                            textClass="text-[11px]"
+                          />
                         ) : (
-                          <span className="text-slate-500">—</span>
+                          <span className="text-slate-400">—</span>
                         )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {res === 'WIN' ? (
-                          <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
-                            <CheckCircle2 className="h-3.5 w-3.5" /> WIN
-                          </span>
-                        ) : res === 'LOSS' ? (
-                          <span className="inline-flex items-center gap-1 font-semibold text-rose-400">
-                            <XCircle className="h-3.5 w-3.5" /> LOSS
-                          </span>
-                        ) : res === 'PENDING' ? (
-                          <span className="inline-flex items-center gap-1 text-slate-400">
-                            <Clock className="h-3.5 w-3.5" /> Pending
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-amber-400">
-                            <MinusCircle className="h-3.5 w-3.5" /> {res}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono-num text-slate-500">
-                        {r.createdAt ? fmtTime(r.createdAt) : '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <span className="text-slate-500">L{r.level || 1}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between font-mono-num text-[10.5px] text-slate-400">
+                      <span>
+                        {r.agreement !== null && r.agreement !== undefined
+                          ? `Agreement ${Number(r.agreement).toFixed(1)}%`
+                          : '—'}
+                      </span>
+                      <span>{r.createdAt ? fmtTime(r.createdAt) : '—'}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Load More */}
+            {filtered.length > visibleCount && (
+              <div className="border-t border-slate-100 bg-slate-50/70 p-3 text-center">
+                <button
+                  onClick={() => setVisibleCount((c) => c + 40)}
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-xs font-semibold text-blue-700 shadow-xs transition-colors hover:border-blue-400 hover:bg-blue-50"
+                >
+                  Load More ({filtered.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

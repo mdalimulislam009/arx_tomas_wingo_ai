@@ -168,7 +168,7 @@ export default function App() {
       role: 'ai',
       lang: 'bn',
       ts: Date.now(),
-      text: 'আসসালামু আলাইকুম! আমি ARX TOMAS AI (Muse AI v1.2)। WinGo 30S/1M/3M/5M লাইভ সিগন্যাল, ব্যাকটেস্ট, হট/ডিউ নম্বর, ড্রাগন চেক ও রিস্ক প্ল্যানের জন্য যেকোনো কমান্ড ট্যাপ করুন বা লিখুন।',
+      text: 'আসসালামু আলাইকুম! আমি ARX TOMAS AI v1.4 (Quant White & Blue)। এখন লাইভ সিগন্যালের সাথে Confidence Grade, Market Regime, এবং নিজের ২টি Own Number-এর কারণ দেখানো হয়। ভয়েসে শুধু BIG/SMALL, ২টি নাম্বার ও রিস্ক ম্যানেজমেন্ট বলবো।',
     },
   ]);
 
@@ -261,7 +261,7 @@ export default function App() {
       pendingVoice: null,
       settleVoiceKind: null,
       lastAnswer: {
-        text: 'আসসালামু আলাইকুম! আমি ARX TOMAS AI (Muse AI v1.2)।',
+        text: 'আসসালামু আলাইকুম! আমি ARX TOMAS AI v1.4।',
         lang: 'bn',
       },
       deviceId: getOrCreateDeviceId(),
@@ -574,7 +574,7 @@ export default function App() {
           seq: pend.seq || null,
           color: pend.color || 'GREEN',
           colorAgree: pend.colorAgree || 50,
-          numbers: pend.numbers || [],
+          numbers: (pend.numbers || []).slice(0, s.sys.numbers.top || 2),
           votes: pend.votes || [],
           streak: { side: '—', len: 0 },
           last10big,
@@ -587,7 +587,11 @@ export default function App() {
           sig.streak = fresh.streak;
           if (!sig.votes.length) sig.votes = fresh.votes;
           if (!sig.windows.length) sig.windows = fresh.windows;
-          if (!sig.numbers.length) sig.numbers = fresh.numbers;
+          if (!sig.numbers.length) sig.numbers = fresh.numbers.slice(0, s.sys.numbers.top || 2);
+          sig.numberDetails = fresh.numberDetails;
+          sig.confidenceGrade = fresh.confidenceGrade;
+          sig.regime = fresh.regime;
+          sig.chopRate = fresh.chopRate;
         }
         if (!s.signalHistory[m]) s.signalHistory[m] = {};
         if (!s.signalHistory[m][issue]) {
@@ -677,7 +681,7 @@ export default function App() {
           seq: p.seq || null,
           color: p.color || 'GREEN',
           colorAgree: p.colorAgree || 50,
-          numbers: p.numbers || [],
+          numbers: (p.numbers || []).slice(0, s.sys.numbers.top || 2),
           votes: p.votes || [],
           streak: { side: '—', len: 0 },
           last10big: 0,
@@ -830,7 +834,7 @@ export default function App() {
         }
         appendMessage(
           'ai',
-          `পিরিয়ড ${shortIssue(pend.issue)} রেজাল্ট ${found.num} (${actual}) — সিগন্যাল ছিল ${pend.size} (L${pend.level || 1}) → ${won ? 'PASS (Level 1 রিসেট)' : trans?.cooldown ? 'FAIL (৩ পিরিয়ড COOLDOWN)' : `FAIL (Level ${trans?.lvl || 1})`}`,
+          `পিরিয়ড ${shortIssue(pend.issue)} রেজাল্ট ${found.num} (${actual}) — সিগন্যাল ছিল ${pend.size} (L${pend.level || 1}) → ${won ? 'PASS (Level 1 রিসেট)' : trans?.cooldown ? `FAIL (${s.sys.level.cooldownPeriods} পিরিয়ড COOLDOWN)` : `FAIL (Level ${trans?.lvl || 1})`}`,
           'bn'
         );
       }
@@ -1202,7 +1206,7 @@ export default function App() {
             colorAgree: r.colorAgreement || 50,
             pBig: r.prediction === 'BIG' ? 0.55 : 0.45,
             pGreen: r.color === 'GREEN' ? 0.55 : 0.45,
-            numbers: r.numbers || [],
+            numbers: (r.numbers || []).slice(0, s.sys.numbers.top || 2),
             votes: [],
             seq: null,
             windows: [],
@@ -1351,7 +1355,7 @@ export default function App() {
             colorAgree: r.colorAgreement || 50,
             pBig: r.prediction === 'BIG' ? 0.55 : 0.45,
             pGreen: r.color === 'GREEN' ? 0.55 : 0.45,
-            numbers: r.numbers || [],
+            numbers: (r.numbers || []).slice(0, s.sys.numbers.top || 2),
             votes: [],
             seq: null,
             windows: [],
@@ -1485,7 +1489,16 @@ export default function App() {
       setIsTyping(false);
       s.lastAnswer = reply;
       appendMessage('ai', reply.text, reply.lang);
-      speakText(reply.text, reply.lang);
+      const q = trimmed.toLowerCase();
+      const asksSignalOrNum = /signal|predict|next|সিগন্যাল|প্রেডিক্ট|নাম্বার|নম্বর|number|big|small|বিগ|স্মল|2\s*num/.test(q);
+      const asksRisk = /risk|রিস্ক|bankroll|level|লেভেল|ম্যানেজ|স্টপ|stop|capital|stake|প্ল্যান/.test(q);
+      if (asksSignalOrNum && sig) {
+        const focused = buildVoiceAnnouncement(sig, s.manual.active, s.manual.period, reply.lang, null);
+        s.lastAnswer = { text: focused, lang: reply.lang };
+        speakText(focused, reply.lang);
+      } else if (asksRisk) {
+        speakText(reply.text, reply.lang);
+      }
     }, 180);
   };
 
@@ -1499,8 +1512,8 @@ export default function App() {
         ts: Date.now(),
         text:
           lang === 'en'
-            ? 'Chat cleared. ARX TOMAS AI is ready for live signal, backtest, all-mode scan, or status queries.'
-            : 'চ্যাট ক্লিয়ার করা হয়েছে। লাইভ সিগন্যাল, ব্যাকটেস্ট, সব মোড তুলনা বা স্ট্যাটাস জানতে জিজ্ঞেস করুন।',
+            ? 'Chat cleared. ARX TOMAS AI is ready with BIG/SMALL + own 2 numbers and focused risk-management voice.'
+            : 'চ্যাট ক্লিয়ার হয়েছে। BIG/SMALL + নিজের ২টি নাম্বার ও রিস্ক ম্যানেজমেন্ট ভয়েসের জন্য প্রস্তুত।',
       },
     ]);
     showToast('Chat cleared', 'info');
@@ -1691,7 +1704,7 @@ export default function App() {
     fbQueueWrite('PUT', 'muse_ai_system', cloneJson(s.sys));
     s.fb.systemSource = 'firebase';
     fbScheduleFlush(0);
-    showToast('Saving Muse AI parameters to Firebase…', 'win');
+    showToast('Saving ARX TOMAS AI parameters to Firebase…', 'win');
     bump();
   };
 
@@ -1783,6 +1796,28 @@ export default function App() {
     syncMode(m, true);
   };
 
+  const handleClearHistory = (scope: 'ALL' | Mode) => {
+    const s = storeRef.current;
+    const targets: Mode[] = scope === 'ALL' ? MODES.slice() : [scope];
+    targets.forEach((m) => {
+      s.signalHistory[m] = {};
+      s.stats[m] = { pass: 0, fail: 0 };
+      s.engineStats[m] = freshEngineStats();
+      s.settled[m] = [];
+      fbQueueWrite('DELETE', `signals/${m}`);
+    });
+    LS.set('signalHistory', s.signalHistory);
+    LS.set('stats', s.stats);
+    LS.set('engineStats', s.engineStats);
+    LS.set('settled', s.settled);
+    fbSyncState();
+    showToast(
+      scope === 'ALL' ? 'All signal history cleared' : `WinGo ${scope} history cleared`,
+      'info'
+    );
+    bump();
+  };
+
   // Derived Snapshot for Rendering (100% pure reads)
   const s = storeRef.current;
   const currentNums = getNumsChrono(dur);
@@ -1838,31 +1873,31 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#060c0a] text-[#ecfdf5] pb-20 md:pb-8">
+    <div className="min-h-screen text-[#0f172a] pb-20 md:pb-8">
       {/* Top Bar (Strict 3-Zone Contract) */}
-      <header className="sticky top-0 z-40 border-b border-emerald-300/12 bg-[#060c0a]/92 backdrop-blur-md">
+      <header className="pro-header-glass sticky top-0 z-40">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-6 px-4">
           {/* Zone 1: Single-element brand wordmark */}
           <button
             onClick={() => setNavTab('signal')}
-            className="text-base sm:text-lg font-extrabold tracking-tight text-[#ecfdf5] whitespace-nowrap shrink-0"
+            className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
-            ARX TOMAS <span className="text-emerald-300">AI</span>
+            ARX TOMAS <span className="text-blue-600">AI</span>
           </button>
 
           {/* Zone 2: Clean single-line text navigation links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-emerald-100/55">
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-500">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setNavTab(item.id)}
                 className={`relative py-1 transition-colors whitespace-nowrap shrink-0 ${
-                  navTab === item.id ? 'font-semibold text-[#ecfdf5]' : 'hover:text-emerald-100'
+                  navTab === item.id ? 'font-bold text-blue-700' : 'hover:text-slate-900'
                 }`}
               >
                 {item.label}
                 {navTab === item.id && (
-                  <span className="absolute inset-x-0 -bottom-[17px] h-[2px] bg-emerald-400" />
+                  <span className="absolute inset-x-0 -bottom-[17px] h-[2.5px] rounded-full bg-blue-600" />
                 )}
               </button>
             ))}
@@ -1873,13 +1908,13 @@ export default function App() {
             <button
               onClick={handleToggleSound}
               aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-300/12 bg-emerald-400/[0.04] text-emerald-100/80 hover:text-emerald-300"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
             >
-              {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 text-emerald-100/40" />}
+              {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 text-slate-400" />}
             </button>
             <button
               onClick={() => setGameOpen(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-400 px-3.5 text-xs font-bold text-[#04140e] transition-colors hover:bg-emerald-300 whitespace-nowrap shrink-0"
+              className="pro-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold whitespace-nowrap shrink-0"
             >
               <Gamepad2 className="h-3.5 w-3.5" />
               Play Game
@@ -1892,9 +1927,9 @@ export default function App() {
       <main className="mx-auto max-w-[1280px] px-4 pt-5 pb-10">
         {/* Subtle Preview Notice */}
         {isPreview && !dismissPreviewNote && (
-          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-500/[0.07] px-4 py-2.5 text-xs text-amber-100">
+          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
             <div className="flex items-center gap-2.5 min-w-0">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
               <span className="truncate sm:whitespace-normal">
                 Embedded preview detected: external WinGo API calls may be restricted by browser sandbox. Manual Mode is ready anytime inside the System tab.
               </span>
@@ -1902,7 +1937,7 @@ export default function App() {
             <button
               onClick={() => setDismissPreviewNote(true)}
               aria-label="Dismiss notice"
-              className="shrink-0 text-amber-300 hover:text-white"
+              className="shrink-0 text-amber-700 hover:text-amber-900"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1911,7 +1946,7 @@ export default function App() {
 
         {/* Active View */}
         {navTab === 'signal' && (
-          <div className="space-y-5">
+          <div key="tab-signal" className="anim-view-enter space-y-5">
             <AllModeRadar
               activeMode={dur}
               onSelectMode={handleSelectDur}
@@ -1953,6 +1988,10 @@ export default function App() {
                   speaking={speaking}
                   listening={listening}
                   isTyping={isTyping}
+                  dur={dur}
+                  countdown={countdown}
+                  sig={currentSig}
+                  riskConfig={riskConfig}
                   mood={
                     (listening
                       ? 'listening'
@@ -1969,7 +2008,15 @@ export default function App() {
                   onTapMascot={handleSpeakSignal}
                   onToggleMic={handleToggleMic}
                   onStopSpeech={handleStopSpeech}
-                  onReplayLast={() => speakText(s.lastAnswer.text, s.lastAnswer.lang)}
+                  onReplayLast={() => {
+                    const lang: 'bn' | 'en' = s.langMode === 'en' ? 'en' : 'bn';
+                    const sig = readSignalForMode(s.dur);
+                    if (sig) {
+                      speakText(buildVoiceAnnouncement(sig, s.manual.active, s.manual.period, lang, null), lang);
+                    } else {
+                      speakText(s.lastAnswer.text, s.lastAnswer.lang);
+                    }
+                  }}
                   onSpeakMessage={handleSpeakMessage}
                   onCopyMessage={handleCopyMessage}
                   onClearChat={handleClearChat}
@@ -1988,45 +2035,56 @@ export default function App() {
         )}
 
         {navTab === 'analytics' && (
-          <AnalyticsView dur={dur} nums={currentNums} manualActive={s.manual.active} />
+          <div key="tab-analytics" className="anim-view-enter">
+            <AnalyticsView dur={dur} nums={currentNums} manualActive={s.manual.active} />
+          </div>
         )}
 
         {navTab === 'history' && (
-          <HistoryView signalHistory={s.signalHistory} currentDur={dur} onNotify={showToast} />
+          <div key="tab-history" className="anim-view-enter">
+            <HistoryView
+              signalHistory={s.signalHistory}
+              currentDur={dur}
+              onNotify={showToast}
+              onClearHistory={handleClearHistory}
+            />
+          </div>
         )}
 
         {navTab === 'system' && (
-          <SystemView
-            dur={dur}
-            connByMode={s.conn}
-            drawCounts={drawCounts}
-            lastIssues={lastIssues}
-            fbState={fbSnapshot}
-            sys={s.sys}
-            onRetryAll={handleRetryAll}
-            onTestMode={handleTestMode}
-            onUpdateSystem={handleUpdateSystem}
-            onSaveSystemToFirebase={handleSaveSystemToFirebase}
-            manualActive={s.manual.active}
-            onLoadManualDigits={handleLoadManualDigits}
-            onExitManual={handleExitManual}
-            onPushManualDigit={handlePushManualDigit}
-          />
+          <div key="tab-system" className="anim-view-enter">
+            <SystemView
+              dur={dur}
+              connByMode={s.conn}
+              drawCounts={drawCounts}
+              lastIssues={lastIssues}
+              fbState={fbSnapshot}
+              sys={s.sys}
+              onRetryAll={handleRetryAll}
+              onTestMode={handleTestMode}
+              onUpdateSystem={handleUpdateSystem}
+              onSaveSystemToFirebase={handleSaveSystemToFirebase}
+              manualActive={s.manual.active}
+              onLoadManualDigits={handleLoadManualDigits}
+              onExitManual={handleExitManual}
+              onPushManualDigit={handlePushManualDigit}
+            />
+          </div>
         )}
 
         {/* Risk Disclaimer & Clean Footer */}
-        <footer className="mt-10 border-t border-emerald-300/12 pt-6 text-xs text-emerald-100/55">
+        <footer className="mt-10 border-t border-slate-200 pt-6 text-xs text-slate-500">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-2xl leading-relaxed">
-              <strong className="text-emerald-300">Risk Notice:</strong> Every WinGo draw is random — past patterns do not guarantee future outcomes. Agreement percentages represent ensemble consensus only. Level 1–4 progression increases stake exposure proportionally; never exceed your daily stop-loss.
+              <strong className="text-blue-700">Risk Notice:</strong> Every WinGo draw is random — past patterns do not guarantee future outcomes. Agreement percentages represent ensemble consensus only. Level 1–4 progression increases stake exposure proportionally; never exceed your daily stop-loss.
             </p>
             <div className="shrink-0 sm:text-right">
-              <div className="font-semibold text-[#ecfdf5]">{OWNER_NAME}</div>
+              <div className="font-semibold text-slate-900">{OWNER_NAME}</div>
               <a
                 href={OWNER_TG_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-emerald-300 hover:text-emerald-200"
+                className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700"
               >
                 {OWNER_TG} <ExternalLink className="h-3 w-3" />
               </a>
@@ -2036,7 +2094,7 @@ export default function App() {
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-emerald-300/12 bg-[#060c0a]/95 backdrop-blur-md md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden">
         {NAV_ITEMS.map((item) => {
           const active = navTab === item.id;
           return (
@@ -2044,7 +2102,7 @@ export default function App() {
               key={item.id}
               onClick={() => setNavTab(item.id)}
               className={`flex min-h-[54px] flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors ${
-                active ? 'text-emerald-300' : 'text-emerald-100/50'
+                active ? 'text-blue-600' : 'text-slate-500'
               }`}
             >
               {item.icon}
@@ -2054,22 +2112,34 @@ export default function App() {
         })}
       </nav>
 
-      {/* Full-Screen Lazy Game Overlay */}
-      <GameOverlay open={gameOpen} onClose={() => setGameOpen(false)} />
+      {/* Compact Game Portal + Live Prediction Overlay */}
+      <GameOverlay
+        open={gameOpen}
+        onClose={() => setGameOpen(false)}
+        dur={dur}
+        onSelectDur={handleSelectDur}
+        countdown={countdown}
+        sig={currentSig}
+        allSignals={allSignalsSnapshot}
+        voiceAnnounce={voiceAnnounce}
+        onToggleVoice={handleToggleVoice}
+        onSpeakSignal={handleSpeakSignal}
+        last10Nums={last10Nums}
+      />
 
       {/* Toast Notification */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className={`fixed left-1/2 top-16 z-[60] -translate-x-1/2 rounded-full border px-5 py-2.5 text-xs font-bold shadow-2xl backdrop-blur-md transition-opacity ${
+          className={`fixed left-1/2 top-16 z-[60] -translate-x-1/2 rounded-full border px-5 py-2.5 text-xs font-bold shadow-lg backdrop-blur-md transition-opacity ${
             toast.kind === 'win'
-              ? 'border-emerald-400/50 bg-[#081f17]/95 text-emerald-200'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
               : toast.kind === 'loss'
-              ? 'border-rose-500/50 bg-[#210d13]/95 text-rose-300'
+              ? 'border-rose-200 bg-rose-50 text-rose-800'
               : toast.kind === 'warn'
-              ? 'border-amber-400/50 bg-[#1e170a]/95 text-amber-300'
-              : 'border-emerald-300/20 bg-[#0c1a15]/95 text-[#ecfdf5]'
+              ? 'border-amber-200 bg-amber-50 text-amber-800'
+              : 'border-blue-200 bg-white text-slate-900'
           }`}
         >
           {toast.text}

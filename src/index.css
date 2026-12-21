@@ -5,20 +5,22 @@
   :root {
     --font-sans: "Plus Jakarta Sans", "Hind Siliguri", system-ui, -apple-system, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --bg-canvas: #060c0a;
-    --bg-surface: #0c1613;
-    --bg-surface-elevated: #12201c;
-    --border-subtle: rgba(110, 231, 183, 0.10);
-    --border-strong: rgba(52, 211, 153, 0.38);
-    --accent-mint: #34d399;
-    --accent-mint-bright: #6ee7b7;
-    --accent-emerald: #10b981;
+    --bg-canvas: #f2f6fc;
+    --bg-surface: #ffffff;
+    --bg-surface-elevated: #eff6ff;
+    --border-subtle: #dbe4f0;
+    --border-strong: rgba(37, 99, 235, 0.36);
+    --accent-blue: #2563eb;
+    --accent-blue-dark: #1d4ed8;
+    --accent-sky: #0284c7;
+    --ink-primary: #0f172a;
+    --ink-muted: #475569;
   }
 
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    color-scheme: dark;
+    color-scheme: light;
     overflow-x: clip;
   }
 
@@ -26,11 +28,22 @@
     margin: 0;
     min-height: 100vh;
     background-color: var(--bg-canvas);
+    color: var(--ink-primary);
     background-image:
-      radial-gradient(960px 440px at 50% -120px, rgba(52, 211, 153, 0.10), transparent 65%),
-      radial-gradient(640px 380px at 92% 14%, rgba(16, 185, 129, 0.065), transparent 60%),
-      radial-gradient(520px 340px at 8% 70%, rgba(45, 212, 191, 0.04), transparent 62%);
+      radial-gradient(1040px 480px at 50% -150px, rgba(37, 99, 235, 0.10), transparent 64%),
+      radial-gradient(700px 420px at 96% 8%, rgba(14, 165, 233, 0.085), transparent 60%),
+      radial-gradient(560px 360px at 4% 78%, rgba(37, 99, 235, 0.05), transparent 62%),
+      radial-gradient(rgba(37, 99, 235, 0.055) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 22px 22px;
     overflow-x: clip;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
   }
 
   .font-mono-num {
@@ -39,7 +52,73 @@
   }
 }
 
-/* Precision orb, mascot & waveform animations (compositor-only) */
+/* Executive White & Royal Blue Design Surfaces */
+.pro-header-glass {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid #dbe4f0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 8px 24px -18px rgba(37, 99, 235, 0.16);
+}
+
+.pro-card {
+  background-color: #ffffff;
+  border: 1px solid #dbe4f0;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 28px -20px rgba(37, 99, 235, 0.18);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.pro-card:hover {
+  border-color: #cbd5e1;
+}
+
+.pro-card-blue {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  box-shadow:
+    0 2px 4px rgba(37, 99, 235, 0.06),
+    0 14px 32px -18px rgba(37, 99, 235, 0.28);
+}
+
+.pro-inset {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.pro-btn-primary {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(29, 78, 216, 0.25), 0 6px 16px -8px rgba(37, 99, 235, 0.5);
+  transition: transform 120ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.pro-btn-primary:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 2px 4px rgba(29, 78, 216, 0.3), 0 10px 22px -10px rgba(37, 99, 235, 0.58);
+}
+
+.pro-btn-primary:active {
+  transform: scale(0.98);
+}
+
+/* Smooth page enter & telemetry animations (compositor-only) */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+.anim-view-enter {
+  animation: viewEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @keyframes orbitSpin {
   from {
     transform: rotate(0deg);
@@ -74,7 +153,7 @@
   }
   50% {
     transform: scale(1.16);
-    opacity: 0.18;
+    opacity: 0.16;
   }
 }
 
@@ -126,11 +205,11 @@
 @keyframes mascotShadow {
   0%, 100% {
     transform: scaleX(1);
-    opacity: 0.45;
+    opacity: 0.24;
   }
   50% {
     transform: scaleX(0.84);
-    opacity: 0.24;
+    opacity: 0.12;
   }
 }
 
@@ -180,6 +259,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .anim-view-enter,
   .anim-orbit,
   .anim-orbit-rev,
   .anim-core-float,
@@ -194,7 +274,7 @@
   }
 }
 
-/* Mint-tinted sleek scrollbars */
+/* Crisp royal-blue scrollbars */
 .thin-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -205,21 +285,10 @@
 }
 
 .thin-scroll::-webkit-scrollbar-thumb {
-  background: rgba(110, 231, 183, 0.18);
+  background: rgba(37, 99, 235, 0.20);
   border-radius: 999px;
 }
 
 .thin-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(52, 211, 153, 0.48);
-}
-
-/* Utility surface class for crisp mint obsidian cards */
-.mint-surface {
-  background-color: #0c1613;
-  border-color: rgba(110, 231, 183, 0.12);
-}
-
-.mint-inset {
-  background-color: #08110e;
-  border-color: rgba(110, 231, 183, 0.09);
+  background: rgba(37, 99, 235, 0.45);
 }

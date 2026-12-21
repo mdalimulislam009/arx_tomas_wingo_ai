@@ -10,40 +10,51 @@ interface ArxMascotProps {
 }
 
 /**
- * Brushed mint-platinum & obsidian ARX TOMAS AI Chronograph Character.
- * Features luminous mint visor eyes, animated speaking equalizer mouth,
- * orbital radar rings, TOMAS bezel engraving, and reactive mood accents.
+ * White-platinum & royal sapphire blue ARX TOMAS AI Chronograph Character.
+ * Designed for crisp porcelain light surfaces with luminous blue optics,
+ * animated equalizer mouth, orbital radar rings, and reactive mood accents.
  */
 export const ArxMascot: React.FC<ArxMascotProps> = ({
   mood,
   size = 'hero',
   onClick,
-  title = 'ARX TOMAS AI — tap to hear live signal',
+  title = 'ARX TOMAS AI — tap to hear BIG/SMALL, 2 numbers & risk tip',
 }) => {
   const uid = useId().replace(/:/g, '');
   const isHero = size === 'hero';
 
   const accent =
     mood === 'listening'
+      ? '#e11d48'
+      : mood === 'win'
+      ? '#059669'
+      : mood === 'loss'
+      ? '#dc2626'
+      : mood === 'alert'
+      ? '#d97706'
+      : '#2563eb';
+
+  const accentGlow =
+    mood === 'listening'
       ? '#fb7185'
       : mood === 'win'
-      ? '#6ee7b7'
+      ? '#34d399'
       : mood === 'loss'
-      ? '#f43f5e'
+      ? '#f87171'
       : mood === 'alert'
       ? '#fbbf24'
-      : '#34d399';
+      : '#38bdf8';
 
   const accentSoft =
     mood === 'listening'
-      ? 'rgba(251,113,133,0.22)'
+      ? 'rgba(225,29,72,0.14)'
       : mood === 'win'
-      ? 'rgba(110,231,183,0.28)'
+      ? 'rgba(5,150,105,0.14)'
       : mood === 'loss'
-      ? 'rgba(244,63,94,0.22)'
+      ? 'rgba(220,38,38,0.12)'
       : mood === 'alert'
-      ? 'rgba(251,191,36,0.20)'
-      : 'rgba(52,211,153,0.22)';
+      ? 'rgba(217,119,6,0.14)'
+      : 'rgba(37,99,235,0.14)';
 
   const bodyAnimClass =
     mood === 'speaking'
@@ -60,43 +71,43 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
       aria-label="ARX TOMAS AI Chronograph Character"
     >
       <defs>
-        {/* Brushed mint-platinum bezel */}
-        <linearGradient id={`mintBezel-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#d1fae5" />
-          <stop offset="30%" stopColor="#6ee7b7" />
-          <stop offset="68%" stopColor="#059669" />
-          <stop offset="100%" stopColor="#a7f3d0" />
+        {/* Brushed royal-blue & platinum bezel */}
+        <linearGradient id={`blueBezel-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#60a5fa" />
+          <stop offset="35%" stopColor="#2563eb" />
+          <stop offset="70%" stopColor="#1e40af" />
+          <stop offset="100%" stopColor="#3b82f6" />
         </linearGradient>
 
-        {/* Metallic obsidian-jade shell */}
-        <radialGradient id={`jadeBody-${uid}`} cx="38%" cy="28%" r="72%">
-          <stop offset="0%" stopColor="#1b332b" />
-          <stop offset="52%" stopColor="#0d1b17" />
-          <stop offset="100%" stopColor="#050b09" />
+        {/* Porcelain-titanium outer shell */}
+        <radialGradient id={`whiteShell-${uid}`} cx="36%" cy="26%" r="74%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="56%" stopColor="#eff6ff" />
+          <stop offset="100%" stopColor="#dbeafe" />
         </radialGradient>
 
-        {/* Visor inner glass */}
-        <radialGradient id={`visorGlass-${uid}`} cx="50%" cy="32%" r="70%">
-          <stop offset="0%" stopColor="#122721" />
-          <stop offset="65%" stopColor="#081310" />
-          <stop offset="100%" stopColor="#040806" />
+        {/* Deep sapphire visor glass */}
+        <radialGradient id={`visorGlass-${uid}`} cx="50%" cy="32%" r="72%">
+          <stop offset="0%" stopColor="#1e3a8a" />
+          <stop offset="58%" stopColor="#0f172a" />
+          <stop offset="100%" stopColor="#091024" />
         </radialGradient>
 
-        {/* Ambient backdrop aura */}
+        {/* Soft sky aura */}
         <radialGradient id={`aura-${uid}`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor={accentSoft} />
-          <stop offset="70%" stopColor="rgba(0,0,0,0)" />
+          <stop offset="72%" stopColor="rgba(255,255,255,0)" />
         </radialGradient>
 
-        {/* Soft visor specular sheen */}
+        {/* Visor specular glass reflection */}
         <linearGradient id={`sheen-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="rgba(209,250,229,0.22)" />
-          <stop offset="100%" stopColor="rgba(209,250,229,0)" />
+          <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0)" />
         </linearGradient>
 
-        {/* Subtle eye glow */}
+        {/* Optical glow */}
         <filter id={`eyeGlow-${uid}`} x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="2.8" result="blur" />
+          <feGaussianBlur stdDeviation="2.6" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
@@ -114,7 +125,7 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
             r="108"
             fill="none"
             stroke={accent}
-            strokeOpacity={mood === 'listening' || mood === 'speaking' ? '0.50' : '0.24'}
+            strokeOpacity={mood === 'listening' || mood === 'speaking' ? '0.45' : '0.22'}
             strokeWidth="1.2"
             strokeDasharray="6 8"
             className="anim-orbit"
@@ -125,7 +136,7 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
             cy="130"
             r="96"
             fill="none"
-            stroke="rgba(110,231,183,0.14)"
+            stroke="rgba(37,99,235,0.16)"
             strokeWidth="0.9"
             strokeDasharray="2 10"
             className="anim-orbit-rev"
@@ -146,9 +157,9 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
           <ellipse
             cx="130"
             cy="256"
-            rx="56"
-            ry="10"
-            fill="rgba(2,8,6,0.72)"
+            rx="54"
+            ry="9"
+            fill="rgba(30,58,138,0.18)"
             className="anim-mascot-shadow"
           />
         </g>
@@ -156,96 +167,126 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
 
       {/* Animated Character Body */}
       <g className={isHero ? bodyAnimClass : ''}>
-        {/* Crown stem / top antenna knob */}
-        <rect x="116" y="24" width="28" height="12" rx="4" fill={`url(#mintBezel-${uid})`} />
-        <rect x="122" y="16" width="16" height="10" rx="3" fill="#0d1b17" stroke={`url(#mintBezel-${uid})`} strokeWidth="1.8" />
+        {/* Watch crown / top antenna */}
+        <rect x="116" y="24" width="28" height="12" rx="4" fill={`url(#blueBezel-${uid})`} />
+        <rect x="122" y="16" width="16" height="10" rx="3" fill="#ffffff" stroke={`url(#blueBezel-${uid})`} strokeWidth="1.8" />
         <circle cx="130" cy="14" r="4.5" fill={accent} filter={`url(#eyeGlow-${uid})`} />
 
-        {/* Chronograph side pushers / audio ear pods */}
+        {/* Chronograph ear pods */}
         <g>
-          <rect x="28" y="102" width="16" height="44" rx="8" fill="#0f1f1a" stroke={`url(#mintBezel-${uid})`} strokeWidth="2.5" />
-          <rect x="33" y="114" width="6" height="20" rx="3" fill={accent} opacity="0.9" />
-          <rect x="216" y="102" width="16" height="44" rx="8" fill="#0f1f1a" stroke={`url(#mintBezel-${uid})`} strokeWidth="2.5" />
-          <rect x="221" y="114" width="6" height="20" rx="3" fill={accent} opacity="0.9" />
+          <rect x="28" y="102" width="16" height="44" rx="8" fill="#ffffff" stroke={`url(#blueBezel-${uid})`} strokeWidth="2.5" />
+          <rect x="33" y="114" width="6" height="20" rx="3" fill={accent} opacity="0.92" />
+          <rect x="216" y="102" width="16" height="44" rx="8" fill="#ffffff" stroke={`url(#blueBezel-${uid})`} strokeWidth="2.5" />
+          <rect x="221" y="114" width="6" height="20" rx="3" fill={accent} opacity="0.92" />
         </g>
 
-        {/* Sleek articulated robotic legs & boots (hero only) */}
+        {/* Articulated legs & floating hands (hero only) */}
         {isHero && (
           <g>
-            <rect x="108" y="206" width="44" height="14" rx="6" fill="#0c1915" stroke={`url(#mintBezel-${uid})`} strokeWidth="1.8" />
+            <rect x="108" y="206" width="44" height="14" rx="6" fill="#eff6ff" stroke={`url(#blueBezel-${uid})`} strokeWidth="1.8" />
             <circle cx="130" cy="213" r="3" fill={accent} />
 
-            {/* Left leg & mint-trimmed boot */}
-            <path d="M108 219 L104 238" stroke="#152b24" strokeWidth="10" strokeLinecap="round" />
-            <path d="M84 244 C84 236 112 234 116 244 C117 248 112 251 98 251 C88 251 84 248 84 244 Z" fill="#0c1713" stroke={`url(#mintBezel-${uid})`} strokeWidth="2" />
+            {/* Left leg & blue-trimmed boot */}
+            <path d="M108 219 L104 238" stroke="#93c5fd" strokeWidth="10" strokeLinecap="round" />
+            <path d="M84 244 C84 236 112 234 116 244 C117 248 112 251 98 251 C88 251 84 248 84 244 Z" fill="#ffffff" stroke={`url(#blueBezel-${uid})`} strokeWidth="2.2" />
 
-            {/* Right leg & mint-trimmed boot */}
-            <path d="M152 219 L156 238" stroke="#152b24" strokeWidth="10" strokeLinecap="round" />
-            <path d="M144 244 C148 234 176 236 176 244 C176 248 172 251 162 251 C148 251 143 248 144 244 Z" fill="#0c1713" stroke={`url(#mintBezel-${uid})`} strokeWidth="2" />
+            {/* Right leg & blue-trimmed boot */}
+            <path d="M152 219 L156 238" stroke="#93c5fd" strokeWidth="10" strokeLinecap="round" />
+            <path d="M144 244 C148 234 176 236 176 244 C176 248 172 251 162 251 C148 251 143 248 144 244 Z" fill="#ffffff" stroke={`url(#blueBezel-${uid})`} strokeWidth="2.2" />
 
-            {/* Left articulated hand */}
+            {/* Left hand */}
             <g>
-              <path d="M44 152 Q26 178 36 202" fill="none" stroke="#163028" strokeWidth="8" strokeLinecap="round" />
-              <circle cx="38" cy="204" r="10.5" fill="#0c1713" stroke={`url(#mintBezel-${uid})`} strokeWidth="2" />
-              <circle cx="38" cy="204" r="3.2" fill={accent} opacity="0.92" />
+              <path d="M44 152 Q26 178 36 202" fill="none" stroke="#93c5fd" strokeWidth="8" strokeLinecap="round" />
+              <circle cx="38" cy="204" r="10.5" fill="#ffffff" stroke={`url(#blueBezel-${uid})`} strokeWidth="2.2" />
+              <circle cx="38" cy="204" r="3.4" fill={accent} opacity="0.95" />
             </g>
 
-            {/* Right articulated hand (greeting wave) */}
+            {/* Right hand (wave greeting) */}
             <g>
-              <path d="M216 148 Q236 168 228 194" fill="none" stroke="#163028" strokeWidth="8" strokeLinecap="round" />
-              <circle cx="227" cy="196" r="10.5" fill="#0c1713" stroke={`url(#mintBezel-${uid})`} strokeWidth="2" />
-              <circle cx="227" cy="196" r="3.2" fill={accent} opacity="0.92" />
+              <path d="M216 148 Q236 168 228 194" fill="none" stroke="#93c5fd" strokeWidth="8" strokeLinecap="round" />
+              <circle cx="227" cy="196" r="10.5" fill="#ffffff" stroke={`url(#blueBezel-${uid})`} strokeWidth="2.2" />
+              <circle cx="227" cy="196" r="3.4" fill={accent} opacity="0.95" />
             </g>
           </g>
         )}
 
-        {/* Outer Brushed Mint-Platinum Chronograph Casing */}
-        <circle cx="130" cy="126" r="88" fill={`url(#jadeBody-${uid})`} stroke={`url(#mintBezel-${uid})`} strokeWidth="6" />
-        {/* Inner Precision Bezel Ring */}
-        <circle cx="130" cy="126" r="78" fill={`url(#visorGlass-${uid})`} stroke="rgba(110,231,183,0.14)" strokeWidth="1.5" />
+        {/* Outer Brushed Royal-Blue Chronograph Casing */}
+        <circle cx="130" cy="126" r="88" fill={`url(#whiteShell-${uid})`} stroke={`url(#blueBezel-${uid})`} strokeWidth="6" />
+        {/* Deep Sapphire Visor Glass */}
+        <circle cx="130" cy="126" r="76" fill={`url(#visorGlass-${uid})`} stroke="#93c5fd" strokeWidth="1.6" />
 
         {/* Subtle Top Glass Reflection */}
         <path
           d="M72 108 A62 56 0 0 1 188 108 A74 44 0 0 0 72 108 Z"
           fill={`url(#sheen-${uid})`}
-          opacity="0.7"
+          opacity="0.72"
         />
 
-        {/* Chronograph Hour Ticks */}
-        <g stroke={`url(#mintBezel-${uid})`} strokeWidth="3.2" strokeLinecap="round" opacity="0.88">
-          <path d="M130 53 v9" />
-          <path d="M130 190 v9" />
-          <path d="M57 126 h9" />
-          <path d="M194 126 h9" />
+        {/* Precision HUD Calibration Arcs */}
+        <path
+          d="M78 158 A62 62 0 0 1 78 94"
+          fill="none"
+          stroke={accentGlow}
+          strokeOpacity="0.32"
+          strokeWidth="1.4"
+          strokeDasharray="3 4"
+        />
+        <path
+          d="M182 94 A62 62 0 0 1 182 158"
+          fill="none"
+          stroke={accentGlow}
+          strokeOpacity="0.32"
+          strokeWidth="1.4"
+          strokeDasharray="3 4"
+        />
+        {(mood === 'speaking' || mood === 'listening') && (
+          <line
+            x1="68"
+            y1="138"
+            x2="192"
+            y2="138"
+            stroke={accentGlow}
+            strokeOpacity="0.28"
+            strokeWidth="1.2"
+            strokeDasharray="4 4"
+          />
+        )}
+
+        {/* Hour Ticks */}
+        <g stroke="#93c5fd" strokeWidth="3" strokeLinecap="round" opacity="0.88">
+          <path d="M130 55 v8" />
+          <path d="M130 189 v8" />
+          <path d="M59 126 h8" />
+          <path d="M193 126 h8" />
         </g>
-        <g stroke="rgba(167,243,208,0.32)" strokeWidth="1.8" strokeLinecap="round">
-          <path d="M81 77 l5 5" />
-          <path d="M179 77 l-5 5" />
-          <path d="M81 175 l5 -5" />
-          <path d="M179 175 l-5 -5" />
+        <g stroke="rgba(147,197,253,0.45)" strokeWidth="1.6" strokeLinecap="round">
+          <path d="M82 78 l5 5" />
+          <path d="M178 78 l-5 5" />
+          <path d="M82 174 l5 -5" />
+          <path d="M178 174 l-5 -5" />
         </g>
 
         {/* Expressive Luminous Eyes */}
         {mood === 'win' ? (
           <g filter={`url(#eyeGlow-${uid})`}>
-            <path d="M86 122 Q100 104 114 122" fill="none" stroke={accent} strokeWidth="6" strokeLinecap="round" />
-            <path d="M146 122 Q160 104 174 122" fill="none" stroke={accent} strokeWidth="6" strokeLinecap="round" />
+            <path d="M86 122 Q100 104 114 122" fill="none" stroke={accentGlow} strokeWidth="6" strokeLinecap="round" />
+            <path d="M146 122 Q160 104 174 122" fill="none" stroke={accentGlow} strokeWidth="6" strokeLinecap="round" />
           </g>
         ) : (
           <g className="anim-mascot-blink" filter={`url(#eyeGlow-${uid})`}>
-            <rect x="85" y="101" width="30" height="36" rx="14" fill="#040907" stroke={accent} strokeWidth="2.8" />
-            <ellipse cx="100" cy="119" rx="9" ry="12" fill={accent} />
-            <circle cx="103" cy="113" r="3.6" fill="#ecfdf5" />
+            <rect x="85" y="101" width="30" height="36" rx="14" fill="#060d20" stroke={accentGlow} strokeWidth="2.8" />
+            <ellipse cx="100" cy="119" rx="9" ry="12" fill={accentGlow} />
+            <circle cx="103" cy="113" r="3.6" fill="#ffffff" />
 
-            <rect x="145" y="101" width="30" height="36" rx="14" fill="#040907" stroke={accent} strokeWidth="2.8" />
-            <ellipse cx="160" cy="119" rx="9" ry="12" fill={accent} />
-            <circle cx="163" cy="113" r="3.6" fill="#ecfdf5" />
+            <rect x="145" y="101" width="30" height="36" rx="14" fill="#060d20" stroke={accentGlow} strokeWidth="2.8" />
+            <ellipse cx="160" cy="119" rx="9" ry="12" fill={accentGlow} />
+            <circle cx="163" cy="113" r="3.6" fill="#ffffff" />
           </g>
         )}
 
         {/* Luminous cheek accents */}
-        <ellipse cx="78" cy="146" rx="9" ry="4" fill={accent} opacity="0.24" />
-        <ellipse cx="182" cy="146" rx="9" ry="4" fill={accent} opacity="0.24" />
+        <ellipse cx="78" cy="146" rx="9" ry="4" fill={accentGlow} opacity="0.24" />
+        <ellipse cx="182" cy="146" rx="9" ry="4" fill={accentGlow} opacity="0.24" />
 
         {/* Mouth / Voice Equalizer Indicator */}
         {mood === 'speaking' ? (
@@ -258,7 +299,7 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
                 width="6"
                 height="16"
                 rx="3"
-                fill={accent}
+                fill={accentGlow}
                 className="anim-wave-bar"
                 style={{ animationDelay: `${i * 0.1}s`, transformOrigin: `${130 + dx}px 166px` }}
               />
@@ -266,8 +307,8 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
           </g>
         ) : mood === 'listening' ? (
           <g filter={`url(#eyeGlow-${uid})`}>
-            <circle cx="130" cy="158" r="7.5" fill="none" stroke={accent} strokeWidth="2.8" />
-            <circle cx="130" cy="158" r="3" fill={accent} />
+            <circle cx="130" cy="158" r="7.5" fill="none" stroke={accentGlow} strokeWidth="2.8" />
+            <circle cx="130" cy="158" r="3" fill={accentGlow} />
           </g>
         ) : (
           <path
@@ -277,19 +318,19 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
                 : 'M106 154 Q130 172 154 154'
             }
             fill="none"
-            stroke={accent}
+            stroke={accentGlow}
             strokeWidth="4.2"
             strokeLinecap="round"
             filter={`url(#eyeGlow-${uid})`}
           />
         )}
 
-        {/* Micro TOMAS Emblem on bottom bezel */}
+        {/* Micro TOMAS Emblem */}
         <text
           x="130"
           y="181"
           textAnchor="middle"
-          fill="rgba(167,243,208,0.88)"
+          fill="#bfdbfe"
           fontSize="8.5"
           fontWeight="700"
           letterSpacing="2.4"
@@ -311,7 +352,7 @@ export const ArxMascot: React.FC<ArxMascotProps> = ({
       onClick={onClick}
       title={title}
       aria-label={title}
-      className="group relative inline-flex cursor-pointer items-center justify-center rounded-full transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+      className="group relative inline-flex cursor-pointer items-center justify-center rounded-full transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
     >
       {content}
     </button>

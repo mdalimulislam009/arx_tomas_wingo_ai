@@ -1,9 +1,12 @@
 import type {
+  ConfidenceGrade,
   LevelState,
+  MarketRegime,
   MethodKey,
   MethodVote,
   Mode,
   MuseSystemConfig,
+  NumberPickDetail,
   SeqDetail,
   SignalData,
   StreakInfo,
@@ -73,9 +76,9 @@ export function bnDigits(str: string | number): string {
 }
 
 export const DEFAULT_MUSE_SYSTEM: MuseSystemConfig = {
-  systemName: 'ARX TOMAS AI — Muse AI WinGo System',
-  version: '1.2',
-  updatedAt: 1797834000000,
+  systemName: 'ARX TOMAS AI — Quant WinGo Intelligence v1.4',
+  version: '1.4',
+  updatedAt: 1797842000000,
   owner: { name: 'ARX OWNER ABIR', telegram: '@TOP_OWNER_ABIR_VAI' },
   modes: ['30S', '1M', '3M', '5M'],
   methods: {
@@ -157,15 +160,15 @@ export const DEFAULT_MUSE_SYSTEM: MuseSystemConfig = {
     method: 'same 5-method ensemble on the GREEN/RED series',
   },
   numbers: {
-    top: 3,
+    top: 2,
     freqWindow: 120,
     transitionDivisor: 6,
     gapDivisor: 28,
     weights: { size: 3.2, color: 2.0, frequency: 2.2, transition: 1.1, dueGap: 0.8 },
   },
   templates: {
-    voiceBn: 'এ আর এক্স টমাস এ আই সিগন্যাল। লেভেল {level}। পিরিয়ড {periodTail}। {sizeBn}, {colorBn}। নম্বর {numbers}। এগ্রিমেন্ট {agreement} পারসেন্ট।',
-    voiceEn: 'ARX TOMAS AI signal. Level {level}. Period ending {periodTail}. {size}, {color}. Numbers {numbers}. Agreement {agreement} percent.',
+    voiceBn: '{sizeBn}। নম্বর {numbers}। রিস্ক ম্যানেজমেন্ট মেনে বেস ইউনিট ব্যবহার করুন।',
+    voiceEn: '{size}. Numbers {numbers}. Follow risk management and use your base unit.',
     copyHeader: 'ARX TOMAS AI WinGo Signal',
     copyFooter: 'AI OWNER: ARX OWNER ABIR\n@TOP_OWNER_ABIR_VAI',
     winToast: 'Period -{periodTail5} WIN',
@@ -300,7 +303,7 @@ export function sanitizeMuseSystem(remote: unknown): MuseSystemConfig {
   }
   if (r.numbers && typeof r.numbers === 'object') {
     const q = r.numbers as Record<string, unknown>;
-    s.numbers.top = fbInt(q.top, 3, 1, 5);
+    s.numbers.top = fbInt(q.top, 2, 1, 5);
     s.numbers.freqWindow = fbInt(q.freqWindow, 120, 10, 1000);
     s.numbers.transitionDivisor = fbNum(q.transitionDivisor, 6, 1, 100);
     s.numbers.gapDivisor = fbNum(q.gapDivisor, 28, 1, 200);
@@ -584,14 +587,26 @@ function museEnsemble(s: number[], sys: MuseSystemConfig): { p: number; votes: M
   };
 }
 
-export function topNumbers(nums: number[], pBig: number, pGreen: number, sys: MuseSystemConfig): number[] {
+export function scoredTopNumbers(
+  nums: number[],
+  pBig: number,
+  pGreen: number,
+  sys: MuseSystemConfig
+): NumberPickDetail[] {
   const cfg = sys.numbers;
   const last = nums[nums.length - 1];
+  const predictBig = pBig >= 0.5;
+  const pool = predictBig ? [5, 6, 7, 8, 9] : [0, 1, 2, 3, 4];
   const freq = new Array(10).fill(0);
+  const recentFreq = new Array(10).fill(0);
   const trans = new Array(10).fill(0);
   const gap = new Array(10).fill(99);
+
   nums.slice(-cfg.freqWindow).forEach((n) => {
     freq[n]++;
+  });
+  nums.slice(-24).forEach((n) => {
+    recentFreq[n]++;
   });
   for (let i = 0; i < nums.length - 1; i++) {
     if (nums[i] === last) trans[nums[i + 1]]++;
@@ -604,19 +619,40 @@ export function topNumbers(nums: number[], pBig: number, pGreen: number, sys: Mu
       }
     }
   }
-  const scored: Array<{ n: number; score: number }> = [];
+
+  const scored: Array<{ n: number; score: number; tag: NumberPickDetail['tag'] }> = [];
   const denomFreq = Math.max(1, Math.min(cfg.freqWindow, nums.length));
-  for (let n = 0; n < 10; n++) {
-    let score = 0;
-    score += (isBig(n) ? pBig : 1 - pBig) * cfg.weights.size;
-    score += (isGreenSide(n) ? pGreen : 1 - pGreen) * cfg.weights.color;
-    score += (freq[n] / denomFreq) * cfg.weights.frequency;
-    score += Math.min(1, trans[n] / cfg.transitionDivisor) * cfg.weights.transition;
-    score += Math.min(1, gap[n] / cfg.gapDivisor) * cfg.weights.dueGap;
-    scored.push({ n, score });
+  const denomRecent = Math.max(1, Math.min(24, nums.length));
+
+  for (const n of pool) {
+    const cSize = (isBig(n) ? pBig : 1 - pBig) * cfg.weights.size;
+    const cColor = (isGreenSide(n) ? pGreen : 1 - pGreen) * cfg.weights.color;
+    const cFreq =
+      ((freq[n] / denomFreq) * 0.6 + (recentFreq[n] / denomRecent) * 0.4) * cfg.weights.frequency;
+    const cTrans = Math.min(1, trans[n] / cfg.transitionDivisor) * cfg.weights.transition;
+    const cGap = Math.min(1, gap[n] / cfg.gapDivisor) * cfg.weights.dueGap;
+    const score = cSize + cColor + cFreq + cTrans + cGap;
+
+    let tag: NumberPickDetail['tag'] = 'Color Fit';
+    if (cGap >= cTrans && gap[n] >= 12) tag = 'Due Gap';
+    else if (cTrans >= 0.45 && trans[n] >= 2) tag = 'Transition';
+    else if (recentFreq[n] >= 3 || freq[n] / denomFreq >= 0.13) tag = 'Hot Digit';
+
+    scored.push({ n, score, tag });
   }
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, cfg.top).map((x) => x.n);
+  const pickCount = clamp(cfg.top || 2, 1, 2);
+  const top = scored.slice(0, pickCount);
+  const totalScore = top.reduce((acc, x) => acc + Math.max(0.01, x.score), 0) || 1;
+  return top.map((x) => ({
+    n: x.n,
+    pct: Math.round((Math.max(0.01, x.score) / totalScore) * 100),
+    tag: x.tag,
+  }));
+}
+
+export function topNumbers(nums: number[], pBig: number, pGreen: number, sys: MuseSystemConfig): number[] {
+  return scoredTopNumbers(nums, pBig, pGreen, sys).map((x) => x.n);
 }
 
 export function effectiveGate(
@@ -686,6 +722,26 @@ export function computeFreshSignal(
   const forcedBySkipCap = Boolean(rawSkipReason) && consecSkips >= maxSkips;
   const skipReason: 'cooldown' | 'gate' | null = forcedBySkipCap ? null : rawSkipReason;
   const confirm = size.votes.filter((v) => (v.p >= 0.5 ? 'BIG' : 'SMALL') === sizeSide).length;
+  const numDetails = scoredTopNumbers(nums, size.p, color.p, sys);
+
+  const recent40 = sizeS.slice(-40);
+  let flips = 0;
+  for (let i = 1; i < recent40.length; i++) {
+    if (recent40[i] !== recent40[i - 1]) flips++;
+  }
+  const chopRate = recent40.length > 1 ? (flips / (recent40.length - 1)) * 100 : 50;
+  const regime: MarketRegime =
+    chopRate >= 57 ? 'CHOP' : chopRate <= 43 ? 'TREND' : 'BALANCED';
+
+  const confidenceGrade: ConfidenceGrade = skipReason
+    ? 'C'
+    : agree >= 60 && confirm >= 4
+    ? 'S'
+    : agree >= 55 || confirm >= 4
+    ? 'A'
+    : agree >= 52
+    ? 'B'
+    : 'C';
 
   return {
     dur,
@@ -712,7 +768,11 @@ export function computeFreshSignal(
     seq: seqMatchDetail(sizeS, sys),
     color: colorSide,
     colorAgree,
-    numbers: topNumbers(nums, size.p, color.p, sys),
+    numbers: numDetails.map((d) => d.n),
+    numberDetails: numDetails,
+    confidenceGrade,
+    regime,
+    chopRate,
     votes: size.votes,
     colorVotes: color.votes,
     streak,
