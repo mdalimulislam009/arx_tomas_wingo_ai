@@ -60,7 +60,7 @@ const QUICK_COMMANDS: QuickCommand[] = [
   { labelBn: 'রিস্ক প্ল্যান', labelEn: 'Risk Plan', promptBn: 'রিস্ক ম্যানেজমেন্ট বলো', promptEn: 'Risk management plan', icon: ShieldCheck },
   { labelBn: 'কেন এই কল?', labelEn: 'Why Call?', promptBn: 'কেন এই সিগন্যাল?', promptEn: 'Why this signal?', icon: BrainCircuit },
   { labelBn: 'সব মোড', labelEn: 'All Modes', promptBn: 'সব মোড তুলনা করো', promptEn: 'Compare all modes', icon: Layers },
-  { labelBn: 'ব্যাকটেস্ট', labelEn: 'Backtest', promptBn: '৫ মেথড ব্যাকটেস্ট দেখাও', promptEn: 'Show backtest report', icon: BarChart3 },
+  { labelBn: 'ব্যাকটেস্ট', labelEn: 'Backtest', promptBn: '৬ মেথড কোয়ান্টাম ব্যাকটেস্ট দেখাও', promptEn: 'Show 6-method quantum backtest report', icon: BarChart3 },
   { labelBn: 'ড্রাগন', labelEn: 'Dragon', promptBn: 'স্ট্রিক ও ড্রাগন চেক', promptEn: 'Streak and dragon check', icon: TrendingUp },
   { labelBn: 'API স্ট্যাটাস', labelEn: 'API Status', promptBn: 'API ও Firebase স্ট্যাটাস', promptEn: 'API and Firebase status', icon: Radio },
 ];
@@ -119,11 +119,11 @@ export const VoiceAnalyst: React.FC<VoiceAnalystProps> = ({
       : mood === 'loss'
       ? langMode === 'en' ? 'Risk control level updated' : 'রিস্ক কন্ট্রোল লেভেল আপডেট হয়েছে'
       : mood === 'alert'
-      ? langMode === 'en' ? 'Caution: SKIP / High risk' : 'সতর্কতা: SKIP / উচ্চ ঝুঁকি'
+      ? langMode === 'en' ? 'Caution: Dragon / High volatility' : 'সতর্কতা: ড্রাগন / উচ্চ চপ ঝুঁকি'
       : langMode === 'en' ? 'Tap mascot · Voice: Size, 2 nums & risk' : 'ট্যাপ করুন · ভয়েস: সাইজ, ২ নম্বর ও রিস্ক';
 
   const ownTwo = sig ? (sig.numbers || []).slice(0, 2) : [];
-  const grade = sig?.confidenceGrade ?? (sig?.skip ? 'C' : sig && sig.agree >= 56 ? 'A' : 'B');
+  const grade = sig?.confidenceGrade ?? (sig && sig.agree >= 56 ? 'A' : 'B');
   const stake = (sig?.mult ?? 1) * riskConfig.baseUnit;
 
   return (
@@ -135,7 +135,7 @@ export const VoiceAnalyst: React.FC<VoiceAnalystProps> = ({
             <h3 className="truncate text-sm font-extrabold tracking-tight text-slate-900">
               ARX TOMAS AI
             </h3>
-            <span className="font-mono-num text-[10px] font-bold text-blue-600">v1.4</span>
+            <span className="font-mono-num text-[10px] font-bold text-blue-600">v1.5</span>
             {(speaking || listening) && (
               <div className="flex h-3.5 items-end gap-0.5" aria-hidden="true">
                 {[0, 0.14, 0.28, 0.1].map((delay, i) => (
@@ -251,14 +251,12 @@ export const VoiceAnalyst: React.FC<VoiceAnalystProps> = ({
               className={`font-mono-num text-base font-extrabold leading-none ${
                 !sig
                   ? 'text-slate-400'
-                  : sig.skip
-                  ? 'text-amber-600'
                   : sig.size === 'BIG'
                   ? 'text-emerald-600'
                   : 'text-rose-600'
               }`}
             >
-              {!sig ? 'WAIT' : sig.skip ? 'SKIP' : sig.size}
+              {!sig ? 'WAIT' : sig.size}
             </span>
             {sig && (
               <span className="font-mono-num text-[10.5px] font-semibold text-slate-600">

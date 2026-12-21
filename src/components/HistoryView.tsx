@@ -26,7 +26,7 @@ interface HistoryViewProps {
   onClearHistory: (scope: 'ALL' | Mode) => void;
 }
 
-type StatusFilter = 'ALL' | 'WIN' | 'LOSS' | 'NUM_HIT' | 'SKIP' | 'PENDING';
+type StatusFilter = 'ALL' | 'WIN' | 'LOSS' | 'NUM_HIT' | 'PENDING';
 
 function isNumberHit(r: SignalHistoryRecord): boolean {
   if (r.actualNum === undefined || r.actualNum === null) return false;
@@ -75,7 +75,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       if (statusFilter === 'WIN' && res !== 'WIN') return false;
       if (statusFilter === 'LOSS' && res !== 'LOSS') return false;
       if (statusFilter === 'NUM_HIT' && !isNumberHit(r)) return false;
-      if (statusFilter === 'SKIP' && !r.skip && !res.startsWith('SKIP')) return false;
       if (statusFilter === 'PENDING' && res !== 'PENDING') return false;
       if (q) {
         const ownTwo = (r.numbers ?? []).slice(0, 2).join(' ');
@@ -307,14 +306,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         </div>
 
         <div className="pro-card rounded-2xl p-4">
-          <div className="text-xs font-medium text-slate-500">Skipped / Pending</div>
+          <div className="text-xs font-medium text-slate-500">Settled / Pending</div>
           <div className="mt-1.5 font-mono-num text-2xl font-extrabold">
-            <span className="text-amber-600">{summary.skips}</span>
+            <span className="text-blue-700">{summary.wins + summary.losses}</span>
             <span className="mx-1.5 text-slate-300">/</span>
             <span className="text-slate-600">{summary.pending}</span>
           </div>
           <p className="mt-2 font-mono-num text-[11px] text-slate-500">
-            Risk-protected skips logged
+            {summary.skips > 0
+              ? `Zero-Skip active (${summary.skips} legacy skips)`
+              : 'Zero-Skip Continuous Engine'}
           </p>
         </div>
       </div>
@@ -387,7 +388,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               { id: 'WIN', label: 'WIN' },
               { id: 'LOSS', label: 'LOSS' },
               { id: 'NUM_HIT', label: '2-Num Hit' },
-              { id: 'SKIP', label: 'SKIP' },
               { id: 'PENDING', label: 'Pending' },
             ] as Array<{ id: StatusFilter; label: string }>
           ).map((st) => (

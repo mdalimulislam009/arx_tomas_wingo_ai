@@ -23,7 +23,7 @@ export const AllModeRadar: React.FC<AllModeRadarProps> = ({
   let bestAgree = -1;
   for (const m of MODES) {
     const s = allSignals[m];
-    if (s && !s.skip && s.agree > bestAgree) {
+    if (s && s.agree > bestAgree) {
       bestAgree = s.agree;
       bestMode = m;
     }
@@ -39,20 +39,16 @@ export const AllModeRadar: React.FC<AllModeRadarProps> = ({
         const isBest = m === bestMode && bestAgree >= 50;
         const ownTwo = s ? (s.numbers || []).slice(0, 2) : [];
 
-        const verdictLabel = !s ? (c.loading ? 'SYNCING' : 'WAITING') : s.skip ? 'SKIP' : s.size;
+        const verdictLabel = !s ? (c.loading ? 'SYNCING' : 'WAITING') : s.size;
 
         const verdictColor = !s
           ? 'text-slate-400'
-          : s.skip
-          ? 'text-amber-600'
           : s.size === 'BIG'
           ? 'text-emerald-600'
           : 'text-rose-600';
 
         const barColor = !s
           ? 'bg-slate-200'
-          : s.skip
-          ? 'bg-amber-500'
           : s.size === 'BIG'
           ? 'bg-emerald-500'
           : 'bg-rose-500';

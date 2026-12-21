@@ -20,6 +20,7 @@ export interface MethodVote {
 export type MethodKey =
   | 'sequenceMatch'
   | 'markov'
+  | 'quantumMirror'
   | 'windowBalance'
   | 'streakDue'
   | 'momentum';
@@ -47,7 +48,13 @@ export type ConfidenceGrade = 'S' | 'A' | 'B' | 'C';
 export interface NumberPickDetail {
   n: number;
   pct: number;
-  tag: 'Color Fit' | 'Due Gap' | 'Hot Digit' | 'Transition';
+  tag: 'Color Fit' | 'Due Gap' | 'Hot Digit' | 'Transition' | 'Mirror Pair';
+}
+
+export interface MirrorSignalMeta {
+  digitMirrorHits: number;
+  invertedEchoHits: number;
+  chopRunLen: number;
 }
 
 export interface MuseSystemConfig {
@@ -77,6 +84,16 @@ export interface MuseSystemConfig {
       order2MinSamples: number;
       order2MaxWeight: number;
       order2WeightDivisor: number;
+      clamp: [number, number];
+    };
+    quantumMirror: {
+      enabled: boolean;
+      minHistory: number;
+      order3MinHistory: number;
+      order3Laplace: number;
+      order3MinSamples: number;
+      mirrorInvertWeight: number;
+      digitMirrorWeight: number;
       clamp: [number, number];
     };
     windowBalance: {
@@ -181,6 +198,7 @@ export interface SignalData {
   confidenceGrade?: ConfidenceGrade;
   regime?: MarketRegime;
   chopRate?: number;
+  mirrorSignal?: MirrorSignalMeta;
   votes: MethodVote[];
   colorVotes?: MethodVote[];
   streak: StreakInfo;

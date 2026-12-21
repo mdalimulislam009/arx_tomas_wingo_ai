@@ -10,10 +10,10 @@ interface AnalyticsViewProps {
   manualActive: boolean;
 }
 
-type WindowOpt = 30 | 60 | 120 | 0; // 0 = all loaded
+type WindowOpt = 30 | 60 | 120 | 500 | 0; // 0 = all loaded
 
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ dur, nums, manualActive }) => {
-  const [win, setWin] = useState<WindowOpt>(60);
+  const [win, setWin] = useState<WindowOpt>(120);
   const [roadTab, setRoadTab] = useState<'bigroad' | 'bead'>('bigroad');
 
   const sliced = useMemo(() => {
@@ -71,8 +71,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ dur, nums, manualA
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
-          {([30, 60, 120, 0] as WindowOpt[]).map((opt) => (
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
+          {([30, 60, 120, 500, 0] as WindowOpt[]).map((opt) => (
             <button
               key={opt}
               onClick={() => setWin(opt)}

@@ -116,7 +116,7 @@ function loadCachedDraws(dur: Mode): { list: DrawRecord[]; cachedAt: number | nu
 function saveCachedDraws(dur: Mode, list: DrawRecord[]): void {
   LS.set(
     `hist_${dur}`,
-    list.slice(0, 650).map((r) => [r.issue, r.num])
+    list.slice(0, 800).map((r) => [r.issue, r.num])
   );
   LS.set(`histmeta_${dur}`, {
     at: Date.now(),
@@ -168,7 +168,7 @@ export default function App() {
       role: 'ai',
       lang: 'bn',
       ts: Date.now(),
-      text: 'আসসালামু আলাইকুম! আমি ARX TOMAS AI v1.4 (Quant White & Blue)। এখন লাইভ সিগন্যালের সাথে Confidence Grade, Market Regime, এবং নিজের ২টি Own Number-এর কারণ দেখানো হয়। ভয়েসে শুধু BIG/SMALL, ২টি নাম্বার ও রিস্ক ম্যানেজমেন্ট বলবো।',
+      text: 'আসসালামু আলাইকুম! আমি ARX TOMAS AI v1.5 (৫০০+ ড্র · Quantum Mirror Matrix · Zero-Skip)। এখন প্রতি পিরিয়ডে নিরবিচ্ছিন্ন BIG/SMALL, নিজস্ব ২টি নম্বর ও রিস্ক ম্যানেজমেন্ট বলা হবে।',
     },
   ]);
 
@@ -261,7 +261,7 @@ export default function App() {
       pendingVoice: null,
       settleVoiceKind: null,
       lastAnswer: {
-        text: 'আসসালামু আলাইকুম! আমি ARX TOMAS AI v1.4।',
+        text: 'আসসালামু আলাইকুম! আমি ARX TOMAS AI v1.5 (৫০০+ ম্যাট্রিক্স · Zero-Skip)।',
         lang: 'bn',
       },
       deviceId: getOrCreateDeviceId(),
@@ -549,6 +549,7 @@ export default function App() {
         const last10big = nums.slice(-10).filter(isBig).length;
         const last30big = nums.slice(-30).filter(isBig).length;
         const last30green = nums.slice(-30).filter((n) => n % 2 === 1).length;
+        const lockedVotes = pend.votes || [];
         sig = {
           dur: m,
           issue,
@@ -558,24 +559,24 @@ export default function App() {
           pGreen: pend.pGreen ?? 0.5,
           size: pend.size,
           agree: pend.agree || 55,
-          skip: Boolean(pend.skip),
-          skipReason: pend.skipReason ?? (pend.cooldown ? 'cooldown' : pend.skip ? 'gate' : null),
-          forcedBySkipCap: Boolean(pend.forcedBySkipCap),
+          skip: false,
+          skipReason: null,
+          forcedBySkipCap: false,
           level: pend.level || ls.lvl,
           mult: pend.mult || s.sys.level.multipliers[(pend.level || ls.lvl) - 1] || 1,
-          gate: pend.gate || s.sys.level.gates[(pend.level || ls.lvl) - 1] || 54,
-          baseGate: s.sys.level.gates[(pend.level || ls.lvl) - 1] || 54,
+          gate: pend.gate || s.sys.level.gates[(pend.level || ls.lvl) - 1] || 50,
+          baseGate: s.sys.level.gates[(pend.level || ls.lvl) - 1] || 50,
           adaptiveGate: 0,
           dragonGate: 0,
-          cooldownRem: cdRem,
+          cooldownRem: 0,
           windows: pend.windows || [],
           confirm: pend.confirm || 0,
-          confirmTotal: 5,
+          confirmTotal: lockedVotes.length || 6,
           seq: pend.seq || null,
           color: pend.color || 'GREEN',
           colorAgree: pend.colorAgree || 50,
           numbers: (pend.numbers || []).slice(0, s.sys.numbers.top || 2),
-          votes: pend.votes || [],
+          votes: lockedVotes,
           streak: { side: '—', len: 0 },
           last10big,
           last30big,
@@ -585,13 +586,18 @@ export default function App() {
         const fresh = computeFreshSignal(m, issue, nums, ls, cdRem, false, s.sys);
         if (fresh) {
           sig.streak = fresh.streak;
-          if (!sig.votes.length) sig.votes = fresh.votes;
+          if (!sig.votes.length) {
+            sig.votes = fresh.votes;
+            sig.confirmTotal = fresh.confirmTotal;
+            sig.confirm = fresh.confirm;
+          }
           if (!sig.windows.length) sig.windows = fresh.windows;
           if (!sig.numbers.length) sig.numbers = fresh.numbers.slice(0, s.sys.numbers.top || 2);
           sig.numberDetails = fresh.numberDetails;
           sig.confidenceGrade = fresh.confidenceGrade;
           sig.regime = fresh.regime;
           sig.chopRate = fresh.chopRate;
+          sig.mirrorSignal = fresh.mirrorSignal;
         }
         if (!s.signalHistory[m]) s.signalHistory[m] = {};
         if (!s.signalHistory[m][issue]) {
@@ -605,13 +611,13 @@ export default function App() {
           s.pending[m] = {
             issue,
             size: sig.size,
-            skip: sig.skip,
-            skipReason: sig.skipReason,
-            forcedBySkipCap: Boolean(sig.forcedBySkipCap),
+            skip: false,
+            skipReason: null,
+            forcedBySkipCap: false,
             level: sig.level,
             mult: sig.mult,
             gate: sig.gate,
-            cooldown: sig.skipReason === 'cooldown',
+            cooldown: false,
             agree: sig.agree,
             color: sig.color,
             colorAgree: sig.colorAgree,
@@ -656,6 +662,7 @@ export default function App() {
       // Fallback: show latest Firebase mirrored signal if available and not manual
       if (!isManual && s.pending[m]) {
         const p = s.pending[m];
+        const lockedVotes = p.votes || [];
         return {
           dur: m,
           issue: p.issue,
@@ -665,24 +672,24 @@ export default function App() {
           pGreen: p.pGreen ?? 0.5,
           size: p.size,
           agree: p.agree || 55,
-          skip: Boolean(p.skip),
-          skipReason: p.skipReason ?? null,
-          forcedBySkipCap: Boolean(p.forcedBySkipCap),
+          skip: false,
+          skipReason: null,
+          forcedBySkipCap: false,
           level: p.level || 1,
           mult: p.mult || 1,
-          gate: p.gate || 54,
-          baseGate: p.gate || 54,
+          gate: p.gate || 50,
+          baseGate: p.gate || 50,
           adaptiveGate: 0,
           dragonGate: 0,
-          cooldownRem: getCooldownRem(m, p.issue),
+          cooldownRem: 0,
           windows: p.windows || [],
           confirm: p.confirm || 0,
-          confirmTotal: 5,
+          confirmTotal: lockedVotes.length || 6,
           seq: p.seq || null,
           color: p.color || 'GREEN',
           colorAgree: p.colorAgree || 50,
           numbers: (p.numbers || []).slice(0, s.sys.numbers.top || 2),
-          votes: p.votes || [],
+          votes: lockedVotes,
           streak: { side: '—', len: 0 },
           last10big: 0,
           last30big: 0,
@@ -694,12 +701,12 @@ export default function App() {
     return computeFreshSignal(m, issue, nums, getLevelState(m), getCooldownRem(m, issue), isManual, s.sys);
   };
 
-  const applyLevelResult = (m: Mode, won: boolean, settledIssue: string | number, isManual: boolean) => {
+  const applyLevelResult = (m: Mode, won: boolean, _settledIssue: string | number, _isManual: boolean) => {
     const s = storeRef.current;
     const ls = getLevelState(m);
     ls.recent.push(won ? 1 : 0);
     ls.recent = ls.recent.slice(-10);
-    let cooldown = false;
+    let cycleReset = false;
     if (won) {
       ls.lvl = 1;
       ls.cooldownUntil = null;
@@ -707,22 +714,14 @@ export default function App() {
     } else if (ls.lvl < 4) {
       ls.lvl++;
     } else {
-      cooldown = true;
-      if (isManual) ls.cooldownLeft = s.sys.level.cooldownPeriods;
-      else {
-        try {
-          ls.cooldownUntil = (
-            BigInt(String(settledIssue)) + BigInt(s.sys.level.cooldownPeriods)
-          ).toString();
-        } catch {
-          ls.cooldownUntil = null;
-          ls.lvl = 1;
-          cooldown = false;
-        }
-      }
+      // Zero-Skip Continuous Mode: Level 4 loss resets back to Level 1 immediately
+      ls.lvl = 1;
+      ls.cooldownUntil = null;
+      ls.cooldownLeft = 0;
+      cycleReset = true;
     }
     LS.set('level', s.level);
-    return { lvl: ls.lvl, cooldown };
+    return { lvl: ls.lvl, cooldown: false, cycleReset };
   };
 
   const settleMode = useCallback(
@@ -735,7 +734,7 @@ export default function App() {
       if (!found) {
         if (h.length) {
           try {
-            if (BigInt(h[0].issue) - BigInt(pend.issue) > 650n) {
+            if (BigInt(h[0].issue) - BigInt(pend.issue) > 800n) {
               delete s.pending[m];
               LS.set('pending', s.pending);
               if (s.signalByDur[m]?.issue === pend.issue) delete s.signalByDur[m];
@@ -764,24 +763,18 @@ export default function App() {
       if (won) es.muse.pass++;
       else es.muse.fail++;
 
-      let trans: { lvl: number; cooldown: boolean } | null = null;
       const lsCur = getLevelState(m);
-      if (!pend.skip) {
-        lsCur.consecutiveSkips = 0;
-        if (!s.stats[m]) s.stats[m] = { pass: 0, fail: 0 };
-        if (won) {
-          s.stats[m].pass++;
-          es.final.pass++;
-        } else {
-          s.stats[m].fail++;
-          es.final.fail++;
-        }
-        LS.set('stats', s.stats);
-        trans = applyLevelResult(m, won, pend.issue, false);
+      lsCur.consecutiveSkips = 0;
+      if (!s.stats[m]) s.stats[m] = { pass: 0, fail: 0 };
+      if (won) {
+        s.stats[m].pass++;
+        es.final.pass++;
       } else {
-        lsCur.consecutiveSkips = (lsCur.consecutiveSkips || 0) + 1;
-        LS.set('level', s.level);
+        s.stats[m].fail++;
+        es.final.fail++;
       }
+      LS.set('stats', s.stats);
+      const trans = applyLevelResult(m, won, pend.issue, false);
       LS.set('engineStats', s.engineStats);
 
       if (s.fb.sessionPending[m] === String(pend.issue)) delete s.fb.sessionPending[m];
@@ -799,13 +792,15 @@ export default function App() {
             level: pend.level || 1,
             mult: pend.mult || 1,
             gate: pend.gate || null,
-            skip: Boolean(pend.skip),
-            skipReason: pend.skipReason || null,
+            skip: false,
+            skipReason: null,
             systemVersion: s.sys.version,
             createdAt: Date.now(),
             deviceId: s.deviceId,
           };
-      rec.result = pend.skip ? (won ? 'SKIP-WIN' : 'SKIP-LOSS') : won ? 'WIN' : 'LOSS';
+      rec.skip = false;
+      rec.skipReason = null;
+      rec.result = won ? 'WIN' : 'LOSS';
       rec.verdictWon = won;
       rec.actualNum = found.num;
       rec.actualSize = actual;
@@ -818,10 +813,10 @@ export default function App() {
 
       delete s.signalByDur[m];
 
-      if (m === s.dur && !pend.skip) {
+      if (m === s.dur) {
         s.settleVoiceKind = won ? 'win' : 'loss';
         showToast(
-          `Period -${String(pend.issue).slice(-5)} ${won ? 'WIN' : `LOSS · ${trans?.cooldown ? 'COOLDOWN' : `Level ${trans?.lvl || 1}`}`}`,
+          `Period -${String(pend.issue).slice(-5)} ${won ? 'WIN' : trans.cycleReset ? 'LOSS · L4 Reset → L1' : `LOSS · Level ${trans.lvl}`}`,
           won ? 'win' : 'loss'
         );
         playChime(won ? 'win' : 'loss', s.sound);
@@ -834,7 +829,7 @@ export default function App() {
         }
         appendMessage(
           'ai',
-          `পিরিয়ড ${shortIssue(pend.issue)} রেজাল্ট ${found.num} (${actual}) — সিগন্যাল ছিল ${pend.size} (L${pend.level || 1}) → ${won ? 'PASS (Level 1 রিসেট)' : trans?.cooldown ? `FAIL (${s.sys.level.cooldownPeriods} পিরিয়ড COOLDOWN)` : `FAIL (Level ${trans?.lvl || 1})`}`,
+          `পিরিয়ড ${shortIssue(pend.issue)} রেজাল্ট ${found.num} (${actual}) — সিগন্যাল ছিল ${pend.size} (L${pend.level || 1}) → ${won ? 'PASS (Level 1 রিসেট)' : trans.cycleReset ? 'FAIL (L4 Cycle Reset → L1)' : `FAIL (Level ${trans.lvl})`}`,
           'bn'
         );
       }
@@ -895,7 +890,7 @@ export default function App() {
       const s = storeRef.current;
       const ds = s.deepState[m] || (s.deepState[m] = { running: false, done: false, queued: false });
       if (ds.running || ds.done || s.manual.active) return;
-      if (s.history[m].length >= 520) {
+      if (s.history[m].length >= 620) {
         ds.done = true;
         return;
       }
@@ -907,12 +902,12 @@ export default function App() {
 
       const finish = (done: boolean) => {
         ds.running = false;
-        if (done || s.history[m].length >= 520) ds.done = true;
+        if (done || s.history[m].length >= 620) ds.done = true;
         bump();
         pumpDeepRef.current();
       };
 
-      while (!s.manual.active && s.history[m].length < 520 && pages < (size === 60 ? 16 : 60)) {
+      while (!s.manual.active && s.history[m].length < 620 && pages < (size === 60 ? 18 : 70)) {
         pages++;
         const pref = s.conn[m].path !== '—' ? s.conn[m].path : s.rememberedPath || 'Direct';
         const res = await fetchWinGoPage(m, pageNo, size, 'deep', pref);
@@ -932,7 +927,7 @@ export default function App() {
         saveCachedDraws(m, merged.list);
         bump();
         if (res.draws.length < size) {
-          if (size === 60 && res.draws.length <= 10 && !triedSmall && s.history[m].length < 520) {
+          if (size === 60 && res.draws.length <= 10 && !triedSmall && s.history[m].length < 620) {
             triedSmall = true;
             size = 10;
             s.pageSizeByDur[m] = 10;
@@ -969,7 +964,7 @@ export default function App() {
     const s = storeRef.current;
     const ds = s.deepState[m] || (s.deepState[m] = { running: false, done: false, queued: false });
     if (ds.done || ds.running || s.manual.active) return;
-    if (s.history[m].length >= 520) {
+    if (s.history[m].length >= 620) {
       ds.done = true;
       return;
     }
@@ -1009,7 +1004,7 @@ export default function App() {
 
       const mode: 'quick' | 'full' = c.ok && c.failStreak < 2 ? 'quick' : 'full';
       const pref = c.path !== '—' ? c.path : s.rememberedPath || 'Direct';
-      const reqSize = s.history[m].length < 20 ? 60 : s.pageSizeByDur[m] === 60 ? 20 : 10;
+      const reqSize = s.history[m].length < 60 ? 60 : s.pageSizeByDur[m] === 60 ? 20 : 10;
 
       const res = await fetchWinGoPage(m, 1, reqSize, mode, pref, {
         onPathStatus: (pathName, status, detail) => {
@@ -1040,7 +1035,7 @@ export default function App() {
           retryTimerRef.current = null;
         }
         onModeData(m);
-        if (deep && s.history[m].length < 520) queueDeep(m, m === s.dur);
+        if (deep && s.history[m].length < 620) queueDeep(m, m === s.dur);
       } else {
         c.failStreak++;
         c.lastError = res.error;
@@ -1196,11 +1191,11 @@ export default function App() {
           s.pending[m] = {
             issue: String(r.issue),
             size: r.prediction,
-            skip: Boolean(r.skip),
-            skipReason: r.skipReason || null,
+            skip: false,
+            skipReason: null,
             level: r.level || 1,
             mult: r.mult || 1,
-            gate: r.gate || 54,
+            gate: r.gate || 50,
             agree: r.agreement || 55,
             color: r.color || 'GREEN',
             colorAgree: r.colorAgreement || 50,
@@ -1345,11 +1340,11 @@ export default function App() {
           s.pending[m] = {
             issue: String(r.issue),
             size: r.prediction,
-            skip: Boolean(r.skip),
-            skipReason: r.skipReason || null,
+            skip: false,
+            skipReason: null,
             level: r.level || 1,
             mult: r.mult || 1,
-            gate: r.gate || 54,
+            gate: r.gate || 50,
             agree: r.agreement || 55,
             color: r.color || 'GREEN',
             colorAgree: r.colorAgreement || 50,
@@ -1711,7 +1706,7 @@ export default function App() {
   const handleLoadManualDigits = (digits: number[]) => {
     const s = storeRef.current;
     s.interacted = true;
-    s.manual = { active: true, nums: digits.slice(-600), period: 1 };
+    s.manual = { active: true, nums: digits.slice(-700), period: 1 };
     delete s.signalByDur[s.dur];
     const sig = computeSignalForMode(s.dur);
     showToast(`Manual dataset loaded (${digits.length} draws)`, 'win');
@@ -1743,33 +1738,23 @@ export default function App() {
       if (actual === sig.size) es.muse.pass++;
       else es.muse.fail++;
       const lsM = getLevelState(s.dur);
-      if (!sig.skip) {
-        lsM.consecutiveSkips = 0;
-        if (!s.stats[s.dur]) s.stats[s.dur] = { pass: 0, fail: 0 };
-        const won = actual === sig.size;
-        if (won) {
-          s.stats[s.dur].pass++;
-          es.final.pass++;
-        } else {
-          s.stats[s.dur].fail++;
-          es.final.fail++;
-        }
-        LS.set('stats', s.stats);
-        const tr = applyLevelResult(s.dur, won, s.manual.period, true);
-        playChime(won ? 'win' : 'loss', s.sound);
-        showToast(
-          `Manual #${s.manual.period} (${n}) ${won ? 'WIN' : `LOSS · ${tr.cooldown ? 'COOLDOWN' : `L${tr.lvl}`}`}`,
-          won ? 'win' : 'loss'
-        );
+      lsM.consecutiveSkips = 0;
+      if (!s.stats[s.dur]) s.stats[s.dur] = { pass: 0, fail: 0 };
+      const won = actual === sig.size;
+      if (won) {
+        s.stats[s.dur].pass++;
+        es.final.pass++;
       } else {
-        lsM.consecutiveSkips = (lsM.consecutiveSkips || 0) + 1;
-        if (sig.skipReason === 'cooldown') {
-          lsM.cooldownLeft = Math.max(0, lsM.cooldownLeft - 1);
-          if (lsM.cooldownLeft === 0) lsM.lvl = 1;
-        }
-        LS.set('level', s.level);
-        showToast(`Added ${n} (${actual}) · SKIP unchanged`, 'info');
+        s.stats[s.dur].fail++;
+        es.final.fail++;
       }
+      LS.set('stats', s.stats);
+      const tr = applyLevelResult(s.dur, won, s.manual.period, true);
+      playChime(won ? 'win' : 'loss', s.sound);
+      showToast(
+        `Manual #${s.manual.period} (${n}) ${won ? 'WIN' : tr.cycleReset ? 'LOSS · L4 Reset → L1' : `LOSS · L${tr.lvl}`}`,
+        won ? 'win' : 'loss'
+      );
       LS.set('engineStats', s.engineStats);
     }
     s.manual.nums.push(n);
@@ -2001,7 +1986,7 @@ export default function App() {
                       ? 'win'
                       : toast?.kind === 'loss'
                       ? 'loss'
-                      : currentSig?.skip || (currentSig && currentSig.streak.len >= s.sys.level.dragon.streakAtLeast)
+                      : currentSig && currentSig.streak.len >= s.sys.level.dragon.streakAtLeast
                       ? 'alert'
                       : 'idle') as MascotMood
                   }

@@ -381,38 +381,29 @@ export const SystemView: React.FC<SystemViewProps> = ({
               ))}
             </div>
 
-            {/* Max Consecutive Skip Cap */}
+            {/* Zero-Skip Continuous Mode & 500+ Draw Matrix Status */}
             <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50/60 p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-900">Max Consecutive SKIPs</span>
-                <span className="font-mono-num text-[11px] font-semibold text-blue-700">
-                  {sys.skip.maxConsecutiveSkips === 0
-                    ? 'Always Predict'
-                    : `Max ${sys.skip.maxConsecutiveSkips} in a row`}
+                <span className="text-xs font-semibold text-slate-900">
+                  Zero-Skip Continuous & 500+ Matrix
+                </span>
+                <span className="font-mono-num text-[11px] font-bold text-blue-700">
+                  Always Predict ON
                 </span>
               </div>
-              <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-                {[0, 1, 2].map((cap) => {
-                  const active = (sys.skip.maxConsecutiveSkips ?? 1) === cap;
-                  return (
-                    <button
-                      key={cap}
-                      onClick={() => {
-                        const next = cloneJson(sys);
-                        next.skip.maxConsecutiveSkips = cap;
-                        next.updatedAt = Date.now();
-                        onUpdateSystem(next);
-                      }}
-                      className={`min-h-[34px] rounded-md border font-mono-num text-xs font-bold transition-colors ${
-                        active
-                          ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700'
-                      }`}
-                    >
-                      {cap === 0 ? '0 (No Skip)' : `${cap} Skip`}
-                    </button>
-                  );
-                })}
+              <p className="mt-1 text-[11px] text-slate-600">
+                SKIP blocking is disabled. Every draw issues BIG/SMALL + Own 2 Numbers using Quantum Mirror Matrix across 500+ draws.
+              </p>
+              <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] font-mono-num">
+                <span className="text-slate-600">
+                  WinGo {dur} Depth: <strong className="text-slate-900">{drawCounts[dur] || 0}</strong> / 500+
+                </span>
+                <button
+                  onClick={() => onTestMode(dur)}
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-blue-300 bg-white px-2.5 font-sans text-[11px] font-bold text-blue-700 hover:bg-blue-100"
+                >
+                  <RefreshCw className="h-3 w-3" /> Sync 500+ Draws
+                </button>
               </div>
             </div>
           </div>

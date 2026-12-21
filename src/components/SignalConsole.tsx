@@ -176,8 +176,6 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
           className={`absolute inset-x-0 top-0 h-[3px] ${
             !sig
               ? 'bg-blue-500'
-              : sig.skip
-              ? 'bg-amber-500'
               : sig.size === 'BIG'
               ? 'bg-emerald-500'
               : 'bg-rose-500'
@@ -207,12 +205,14 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
 
           <div className="flex items-center gap-2 font-mono-num text-xs text-slate-500">
             {sig ? (
-              <span>
+              <span className={sig.dataLen >= 500 ? 'font-semibold text-blue-700' : ''}>
                 {sig.dataLen === 0
                   ? 'Mirrored signal'
+                  : sig.dataLen >= 500
+                  ? `${sig.dataLen} draws · 500+ Matrix`
                   : sig.dataLen < 20
                   ? `${sig.dataLen} draws (preliminary)`
-                  : `${sig.dataLen} draws locked`}
+                  : `${sig.dataLen} draws syncing → 500+`}
               </span>
             ) : (
               <span>Minimum 5 draws required</span>
@@ -249,38 +249,24 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
             ) : (
               <div>
                 <div className="text-xs font-medium text-slate-500">
-                  {sig.skip
-                    ? sig.skipReason === 'cooldown'
-                      ? `Cooldown active · ${sig.cooldownRem} period(s) remaining`
-                      : `Below Level ${sig.level} gate (${sig.gate}%) · Max ${sys.skip.maxConsecutiveSkips} skip(s) in a row`
-                    : sig.forcedBySkipCap
-                    ? `Active Prediction (skip cap reached · ${sig.agree.toFixed(1)}%) · Level ${sig.level} (×${sig.mult} unit)`
-                    : `ARX TOMAS AI Consensus · Level ${sig.level} (×${sig.mult} unit)`}
+                  {`ARX TOMAS AI Quantum v1.5 · Level ${sig.level} (×${sig.mult} unit) · Zero-Skip`}
+                  {sig.agree < sig.gate ? ' · Low-Edge Caution' : ''}
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
                   <span
                     className={`font-mono-num text-5xl font-extrabold tracking-tight sm:text-6xl ${
-                      sig.skip
-                        ? 'text-amber-600'
-                        : sig.size === 'BIG'
-                        ? 'text-emerald-600'
-                        : 'text-rose-600'
+                      sig.size === 'BIG' ? 'text-emerald-600' : 'text-rose-600'
                     }`}
                   >
-                    {sig.skip ? 'SKIP' : sig.size}
+                    {sig.size}
                   </span>
-                  {sig.skip && (
-                    <span className="font-mono-num text-lg font-semibold text-slate-500">
-                      lean {sig.size}
-                    </span>
-                  )}
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
                   <span>
                     Grade:{' '}
                     <strong className="font-mono-num text-blue-700">
-                      {sig.confidenceGrade ?? (sig.skip ? 'C' : sig.agree >= 56 ? 'A' : 'B')}
+                      {sig.confidenceGrade ?? (sig.agree >= 56 ? 'A' : 'B')}
                     </strong>
                   </span>
                   <span className="text-slate-300">|</span>
@@ -367,11 +353,7 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
               <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
                   className={`h-full rounded-full transition-transform duration-500 ${
-                    sig?.skip
-                      ? 'bg-amber-500'
-                      : sig?.size === 'BIG'
-                      ? 'bg-emerald-500'
-                      : 'bg-rose-500'
+                    sig?.size === 'BIG' ? 'bg-emerald-500' : 'bg-rose-500'
                   }`}
                   style={{
                     width: '100%',
@@ -382,7 +364,7 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
               </div>
               <div className="mt-1.5 flex justify-between font-mono-num text-[11px] text-slate-500">
                 <span>BIG {sig ? Math.round(sig.pBig * 100) : 50}%</span>
-                <span>Gate ≥{gate}%</span>
+                <span>Conviction ≥{gate}%</span>
                 <span>SMALL {sig ? Math.round((1 - sig.pBig) * 100) : 50}%</span>
               </div>
             </div>
@@ -390,23 +372,17 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
         </div>
 
         {/* Level 1–4 Progression Strip */}
-        <div
-          className={`mt-6 rounded-xl border p-4 ${
-            cd > 0 ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-slate-50'
-          }`}
-        >
+        <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <ShieldAlert className={`h-4 w-4 ${cd > 0 ? 'text-rose-600' : 'text-blue-600'}`} />
+                <ShieldAlert className="h-4 w-4 text-blue-600" />
                 <span className="font-mono-num text-sm font-bold text-slate-900">
-                  {cd > 0 ? `COOLDOWN · ${cd} PERIODS` : `LEVEL ${lvl} / 4 · ×${mults[lvl - 1] ?? 1} UNIT`}
+                  {`LEVEL ${lvl} / 4 · ×${mults[lvl - 1] ?? 1} UNIT · ZERO-SKIP`}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-600">
-                {cd > 0
-                  ? 'Level 4 loss triggered cooldown. Skip until reset back to Level 1.'
-                  : `Win resets to Level 1 · Loss advances to ${lvl < 4 ? `Level ${lvl + 1}` : 'Cooldown'} · Gate ≥${gate}%`}
+                {`Win resets to Level 1 · Loss advances to ${lvl < 4 ? `Level ${lvl + 1}` : 'L1 Cycle Reset'} · Continuous every-draw signals`}
                 {sig?.adaptiveGate ? ` (+${sig.adaptiveGate}% adaptive)` : ''}
                 {sig?.dragonGate ? ` (+${sig.dragonGate}% dragon)` : ''}
               </p>
@@ -414,7 +390,7 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
 
             <div className="flex items-center gap-1.5" aria-label="Level progression">
               {[1, 2, 3, 4].map((step) => {
-                const active = step === lvl && cd === 0;
+                const active = step === lvl;
                 return (
                   <div
                     key={step}
@@ -539,15 +515,24 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
         </section>
       )}
 
-      {/* 5-Method Consensus Breakdown */}
+      {/* 6-Method Quantum Matrix Consensus Breakdown */}
       {sig && (
         <section className="pro-card rounded-2xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-slate-900">5-Method Backtest Consensus</h3>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                6-Method Quantum Matrix Consensus
+              </h3>
+              {sig.mirrorSignal && (
+                <p className="mt-0.5 font-mono-num text-[11px] text-blue-700">
+                  Mirror Coupling: {sig.mirrorSignal.digitMirrorHits} digit echoes · {sig.mirrorSignal.invertedEchoHits} phase inversions · Chop run ×{sig.mirrorSignal.chopRunLen}
+                </p>
+              )}
+            </div>
             <span className="text-xs text-slate-500">
               {sig.seq
-                ? `Sequence-${sig.seq.k}: ${sig.seq.matches} past hits → BIG ${sig.seq.nextBig} / SMALL ${sig.seq.nextSmall}`
-                : 'Dynamic weights from last 50 draws'}
+                ? `Sequence-${sig.seq.k}: ${sig.seq.matches} hits → BIG ${sig.seq.nextBig} / SMALL ${sig.seq.nextSmall}`
+                : `Walk-forward weights (${Math.min(sig.dataLen, sys.backtest.window)} draws)`}
             </span>
           </div>
 
@@ -585,18 +570,18 @@ export const SignalConsole: React.FC<SignalConsoleProps> = ({
             })}
           </div>
 
-          {/* Window Balance Strip */}
+          {/* 500+ Macro Window Balance Strip */}
           {sig.windows.length > 0 && (
-            <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-4 sm:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-4 sm:grid-cols-5">
               {sig.windows.map((w, idx) => (
                 <div
                   key={`${w.n}-${idx}`}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-center"
                 >
                   <div className="text-[11px] text-slate-500">Last {w.n}</div>
                   <div className="mt-0.5 font-mono-num text-xs font-semibold">
                     <span className="text-emerald-600">B {w.big}</span>
-                    <span className="mx-1.5 text-slate-300">·</span>
+                    <span className="mx-1 text-slate-300">·</span>
                     <span className="text-rose-600">S {w.n - w.big}</span>
                   </div>
                 </div>

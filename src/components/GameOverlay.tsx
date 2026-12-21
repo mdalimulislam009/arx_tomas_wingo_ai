@@ -131,11 +131,9 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
   if (!open && !loadedSrc) return null;
 
   const ownTwo = sig ? (sig.numbers || []).slice(0, 2) : [];
-  const verdict = !sig ? 'WAITING' : sig.skip ? 'SKIP' : sig.size;
+  const verdict = !sig ? 'WAITING' : sig.size;
   const verdictColor = !sig
     ? 'text-slate-400'
-    : sig.skip
-    ? 'text-amber-600'
     : sig.size === 'BIG'
     ? 'text-emerald-600'
     : 'text-rose-600';
@@ -281,11 +279,6 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
                 </div>
                 <div className={`font-mono-num text-xl font-extrabold leading-none ${verdictColor}`}>
                   {verdict}
-                  {sig?.skip && (
-                    <span className="ml-1.5 text-xs font-semibold text-slate-500">
-                      ({sig.size})
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -368,11 +361,6 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
               <div className={`mt-1 font-mono-num text-3xl font-extrabold leading-none ${verdictColor}`}>
                 {verdict}
               </div>
-              {sig?.skip && (
-                <div className="mt-1 font-mono-num text-xs font-semibold text-slate-600">
-                  Lean: {sig.size}
-                </div>
-              )}
 
               <div className="mt-3 flex items-center justify-between border-t border-blue-200/70 pt-2.5">
                 <div>
@@ -437,14 +425,12 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
                       className={`font-mono-num text-xs font-extrabold ${
                         !ms
                           ? 'text-slate-400'
-                          : ms.skip
-                          ? 'text-amber-600'
                           : ms.size === 'BIG'
                           ? 'text-emerald-600'
                           : 'text-rose-600'
                       }`}
                     >
-                      {!ms ? '—' : ms.skip ? 'SKIP' : ms.size}
+                      {!ms ? '—' : ms.size}
                     </span>
                     <div className="flex items-center gap-1">
                       {nums.map((n, idx) => (
