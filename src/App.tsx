@@ -1803,6 +1803,139 @@ export default function App() {
     bump();
   };
 
+  const handleDeleteHistoryItem = (mode: Mode, issue: string) => {
+    const s = storeRef.current;
+    const box = s.signalHistory[mode];
+    if (!box || !box[issue]) return;
+    const rec = box[issue];
+    const res = rec.result || 'PENDING';
+    delete box[issue];
+
+    if (s.settled[mode]) {
+      s.settled[mode] = s.settled[mode].filter((x) => x !== issue);
+    }
+    if (s.pending[mode]?.issue === issue) {
+      delete s.pending[mode];
+      delete s.signalByDur[mode];
+    }
+
+    if (res === 'WIN' || res === 'LOSS') {
+      if (!s.stats[mode]) s.stats[mode] = { pass: 0, fail: 0 };
+      const es = getEngineStats(mode);
+      if (res === 'WIN') {
+        s.stats[mode].pass = Math.max(0, s.stats[mode].pass - 1);
+        es.final.pass = Math.max(0, es.final.pass - 1);
+        es.muse.pass = Math.max(0, es.muse.pass - 1);
+      } else {
+        s.stats[mode].fail = Math.max(0, s.stats[mode].fail - 1);
+        es.final.fail = Math.max(0, es.final.fail - 1);
+        es.muse.fail = Math.max(0, es.muse.fail - 1);
+      }
+    }
+
+    LS.set('signalHistory', s.signalHistory);
+    LS.set('stats', s.stats);
+    LS.set('engineStats', s.engineStats);
+    LS.set('settled', s.settled);
+    LS.set('pending', s.pending);
+    fbQueueWrite('DELETE', `signals/${mode}/${issue}`);
+    fbSyncState();
+    showToast(`Removed ${mode} ${shortIssue(issue)}`, 'info');
+    bump();
+  };
+
+  const handleRemoveHistoryByStatus = (scope: 'ALL' | Mode, status: 'WIN' | 'LOSS' | 'PENDING') => {
+    const s = storeRef.current;
+    const targets: Mode[] = scope === 'ALL' ? MODES.slice() : [scope];
+    let removed = 0;
+
+    targets.forEach((m) => {
+      const box = s.signalHistory[m];
+      if (!box) return;
+      const keys = Object.keys(box);
+      const removedIssues: string[] = [];
+      let winDec = 0;
+      let lossDec = 0;
+
+      keys.forEach((issue) => {
+        const rec = box[issue];
+        const res = rec?.result || 'PENDING';
+        const match =
+          (status === 'WIN' && res === 'WIN') ||
+          (status === 'LOSS' && res === 'LOSS') ||
+          (status === 'PENDING' && res === 'PENDING');
+        if (!match) return;
+        delete box[issue];
+        removedIssues.push(issue);
+        removed++;
+        if (res === 'WIN') winDec++;
+        else if (res === 'LOSS') lossDec++;
+        if (s.pending[m]?.issue === issue) {
+          delete s.pending[m];
+          delete s.signalByDur[m];
+        }
+      });
+
+      if (removedIssues.length > 0) {
+        if (s.settled[m]) {
+          const dropSet = new Set(removedIssues);
+          s.settled[m] = s.settled[m].filter((x) => !dropSet.has(x));
+        }
+        if (winDec > 0 || lossDec > 0) {
+          if (!s.stats[m]) s.stats[m] = { pass: 0, fail: 0 };
+          const es = getEngineStats(m);
+          s.stats[m].pass = Math.max(0, s.stats[m].pass - winDec);
+          s.stats[m].fail = Math.max(0, s.stats[m].fail - lossDec);
+          es.final.pass = Math.max(0, es.final.pass - winDec);
+          es.final.fail = Math.max(0, es.final.fail - lossDec);
+          es.muse.pass = Math.max(0, es.muse.pass - winDec);
+          es.muse.fail = Math.max(0, es.muse.fail - lossDec);
+        }
+        if (Object.keys(box).length === 0) {
+          fbQueueWrite('DELETE', `signals/${m}`);
+        } else {
+          removedIssues.forEach((iss) => fbQueueWrite('DELETE', `signals/${m}/${iss}`));
+        }
+      }
+    });
+
+    if (removed === 0) {
+      showToast(`No ${status} records to remove`, 'warn');
+      return;
+    }
+
+    LS.set('signalHistory', s.signalHistory);
+    LS.set('stats', s.stats);
+    LS.set('engineStats', s.engineStats);
+    LS.set('settled', s.settled);
+    LS.set('pending', s.pending);
+    fbSyncState();
+    showToast(`Removed ${removed} ${status} record${removed > 1 ? 's' : ''}`, 'info');
+    bump();
+  };
+
+  const handleResetHistoryStats = (scope: 'ALL' | Mode) => {
+    const s = storeRef.current;
+    const targets: Mode[] = scope === 'ALL' ? MODES.slice() : [scope];
+    targets.forEach((m) => {
+      s.stats[m] = { pass: 0, fail: 0 };
+      s.engineStats[m] = freshEngineStats();
+      const ls = getLevelState(m);
+      ls.lvl = 1;
+      ls.recent = [];
+      ls.consecutiveSkips = 0;
+    });
+    LS.set('stats', s.stats);
+    LS.set('engineStats', s.engineStats);
+    LS.set('level', s.level);
+    fbSyncState();
+    showToast(
+      scope === 'ALL' ? 'W/L status counters reset' : `WinGo ${scope} W/L stats reset`,
+      'info'
+    );
+    bump();
+  };
+
   // Derived Snapshot for Rendering (100% pure reads)
   const s = storeRef.current;
   const currentNums = getNumsChrono(dur);
@@ -2032,6 +2165,9 @@ export default function App() {
               currentDur={dur}
               onNotify={showToast}
               onClearHistory={handleClearHistory}
+              onDeleteHistoryItem={handleDeleteHistoryItem}
+              onRemoveHistoryByStatus={handleRemoveHistoryByStatus}
+              onResetHistoryStats={handleResetHistoryStats}
             />
           </div>
         )}

@@ -7,10 +7,12 @@ import {
   Copy,
   Download,
   MinusCircle,
+  RotateCcw,
   Search,
   Sparkles,
   Target,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import { exportHistoryToCsv } from '../lib/assistant';
@@ -24,6 +26,9 @@ interface HistoryViewProps {
   currentDur: Mode;
   onNotify: (msg: string, kind: 'info' | 'win' | 'loss' | 'warn') => void;
   onClearHistory: (scope: 'ALL' | Mode) => void;
+  onDeleteHistoryItem: (mode: Mode, issue: string) => void;
+  onRemoveHistoryByStatus: (scope: 'ALL' | Mode, status: 'WIN' | 'LOSS' | 'PENDING') => void;
+  onResetHistoryStats: (scope: 'ALL' | Mode) => void;
 }
 
 type StatusFilter = 'ALL' | 'WIN' | 'LOSS' | 'NUM_HIT' | 'PENDING';
@@ -39,12 +44,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   currentDur,
   onNotify,
   onClearHistory,
+  onDeleteHistoryItem,
+  onRemoveHistoryByStatus,
+  onResetHistoryStats,
 }) => {
   const [modeFilter, setModeFilter] = useState<'ALL' | Mode>(currentDur);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [search, setSearch] = useState('');
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(40);
+  const [manageOpen, setManageOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState<'ALL' | Mode | null>(null);
 
   const allRecords = useMemo(() => {
@@ -140,6 +149,22 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     };
   }, [filtered]);
 
+  const scopeCounts = useMemo(() => {
+    let win = 0;
+    let loss = 0;
+    let pending = 0;
+    let total = 0;
+    allRecords.forEach((r) => {
+      if (modeFilter !== 'ALL' && r.mode !== modeFilter) return;
+      total++;
+      const res = r.result || 'PENDING';
+      if (res === 'WIN') win++;
+      else if (res === 'LOSS') loss++;
+      else if (res === 'PENDING') pending++;
+    });
+    return { win, loss, pending, total };
+  }, [allRecords, modeFilter]);
+
   const handleExport = () => {
     if (!filtered.length) {
       onNotify('No records to export', 'warn');
@@ -210,52 +235,120 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             Export CSV ({filtered.length})
           </button>
           <button
-            onClick={() => setConfirmClear(modeFilter)}
-            disabled={allRecords.length === 0}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 shadow-xs transition-colors hover:border-rose-300 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
+            onClick={() => {
+              setManageOpen((v) => !v);
+              setConfirmClear(null);
+            }}
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0 ${
+              manageOpen
+                ? 'border-rose-300 bg-rose-600 text-white'
+                : 'border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100'
+            }`}
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Clear {modeFilter === 'ALL' ? 'All' : modeFilter}
+            Remove / Status
           </button>
         </div>
       </div>
 
-      {/* Inline Clear Confirmation Banner (no window.confirm) */}
-      {confirmClear !== null && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900">
-          <div>
-            <strong className="font-bold">
-              Clear {confirmClear === 'ALL' ? 'ALL modes' : `WinGo ${confirmClear}`} signal history?
-            </strong>{' '}
-            <span className="text-rose-700">
-              This removes saved ledger records and resets W/L stats (live draws stay intact).
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {confirmClear !== 'ALL' && (
-              <button
-                onClick={() => setConfirmClear('ALL')}
-                className="min-h-[34px] rounded-lg border border-rose-200 bg-white px-3 font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap"
-              >
-                Clear All Modes
-              </button>
-            )}
+      {/* Inline Status & Record Removal Manager (no window.confirm) */}
+      {manageOpen && (
+        <div className="pro-card rounded-2xl border-rose-200 bg-rose-50/50 p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200/70 pb-2.5">
+            <div>
+              <span className="font-bold text-slate-900">
+                Prediction History Status Removal ({modeFilter === 'ALL' ? 'All Modes' : `WinGo ${modeFilter}`})
+              </span>
+              <span className="ml-2 font-mono-num text-[11px] text-slate-500">
+                {scopeCounts.total} records in scope
+              </span>
+            </div>
             <button
               onClick={() => {
-                onClearHistory(confirmClear);
+                setManageOpen(false);
                 setConfirmClear(null);
-                setExpandedKey(null);
               }}
-              className="min-h-[34px] rounded-lg bg-rose-600 px-3.5 font-bold text-white shadow-xs hover:bg-rose-700 whitespace-nowrap"
+              aria-label="Close removal manager"
+              className="rounded-md p-1 text-slate-500 hover:bg-white hover:text-slate-800"
             >
-              Confirm Clear
+              <X className="h-4 w-4" />
             </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
-              onClick={() => setConfirmClear(null)}
-              className="min-h-[34px] rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-600 hover:bg-slate-50 whitespace-nowrap"
+              onClick={() => onRemoveHistoryByStatus(modeFilter, 'PENDING')}
+              disabled={scopeCounts.pending === 0}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-700 hover:border-rose-300 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
             >
-              Cancel
+              <Clock className="h-3.5 w-3.5 text-slate-500" />
+              Remove Pending ({scopeCounts.pending})
             </button>
+
+            <button
+              onClick={() => onRemoveHistoryByStatus(modeFilter, 'LOSS')}
+              disabled={scopeCounts.loss === 0}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <XCircle className="h-3.5 w-3.5" />
+              Remove LOSS ({scopeCounts.loss})
+            </button>
+
+            <button
+              onClick={() => onRemoveHistoryByStatus(modeFilter, 'WIN')}
+              disabled={scopeCounts.win === 0}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 font-semibold text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Remove WIN ({scopeCounts.win})
+            </button>
+
+            <button
+              onClick={() => onResetHistoryStats(modeFilter)}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 font-semibold text-blue-700 hover:bg-blue-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset W/L Counters
+            </button>
+
+            {confirmClear === null ? (
+              <button
+                onClick={() => setConfirmClear(modeFilter)}
+                disabled={allRecords.length === 0}
+                className="ml-auto inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 font-bold text-white shadow-xs hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear {modeFilter === 'ALL' ? 'All Modes' : `${modeFilter} Ledger`}
+              </button>
+            ) : (
+              <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                {confirmClear !== 'ALL' && (
+                  <button
+                    onClick={() => setConfirmClear('ALL')}
+                    className="min-h-[34px] rounded-lg border border-rose-200 bg-white px-2.5 font-semibold text-rose-700 hover:bg-rose-100"
+                  >
+                    Switch to All Modes
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    onClearHistory(confirmClear);
+                    setConfirmClear(null);
+                    setExpandedKey(null);
+                    setManageOpen(false);
+                  }}
+                  className="min-h-[34px] rounded-lg bg-rose-700 px-3 font-bold text-white shadow-xs hover:bg-rose-800"
+                >
+                  Confirm Clear {confirmClear === 'ALL' ? 'All' : confirmClear}
+                </button>
+                <button
+                  onClick={() => setConfirmClear(null)}
+                  className="min-h-[34px] rounded-lg border border-slate-200 bg-white px-2.5 font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -445,7 +538,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     <th className="px-4 py-3 font-semibold">Actual</th>
                     <th className="px-4 py-3 font-semibold">Result</th>
                     <th className="px-4 py-3 font-semibold text-right">Time</th>
-                    <th className="w-10 px-2 py-3" aria-label="Expand" />
+                    <th className="w-20 px-3 py-3 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -572,8 +665,24 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                           <td className="px-4 py-3 text-right font-mono-num text-slate-500">
                             {r.createdAt ? fmtTime(r.createdAt) : '—'}
                           </td>
-                          <td className="px-2 py-3 text-slate-400">
-                            {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          <td className="px-3 py-3 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onDeleteHistoryItem(r.mode, r.issue);
+                                }}
+                                title="Remove this prediction record"
+                                aria-label={`Remove ${r.mode} ${shortIssue(r.issue)}`}
+                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="text-slate-400">
+                                {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                              </span>
+                            </div>
                           </td>
                         </tr>
 
@@ -643,19 +752,29 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         <span className="mx-1.5 text-slate-300">·</span>
                         <span className="text-slate-600">{shortIssue(r.issue)}</span>
                       </div>
-                      <span
-                        className={`inline-flex items-center gap-1 text-xs font-bold ${
-                          res === 'WIN'
-                            ? 'text-emerald-600'
-                            : res === 'LOSS'
-                            ? 'text-rose-600'
-                            : res === 'PENDING'
-                            ? 'text-slate-500'
-                            : 'text-amber-600'
-                        }`}
-                      >
-                        {res}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-bold ${
+                            res === 'WIN'
+                              ? 'text-emerald-600'
+                              : res === 'LOSS'
+                              ? 'text-rose-600'
+                              : res === 'PENDING'
+                              ? 'text-slate-500'
+                              : 'text-amber-600'
+                          }`}
+                        >
+                          {res}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteHistoryItem(r.mode, r.issue)}
+                          aria-label={`Remove ${r.mode} ${shortIssue(r.issue)}`}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="mt-2.5 flex items-center justify-between gap-3">
