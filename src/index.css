@@ -1,0 +1,225 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", "Hind Siliguri", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --bg-canvas: #060c0a;
+    --bg-surface: #0c1613;
+    --bg-surface-elevated: #12201c;
+    --border-subtle: rgba(110, 231, 183, 0.10);
+    --border-strong: rgba(52, 211, 153, 0.38);
+    --accent-mint: #34d399;
+    --accent-mint-bright: #6ee7b7;
+    --accent-emerald: #10b981;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(960px 440px at 50% -120px, rgba(52, 211, 153, 0.10), transparent 65%),
+      radial-gradient(640px 380px at 92% 14%, rgba(16, 185, 129, 0.065), transparent 60%),
+      radial-gradient(520px 340px at 8% 70%, rgba(45, 212, 191, 0.04), transparent 62%);
+    overflow-x: clip;
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Precision orb, mascot & waveform animations (compositor-only) */
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes coreFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.02);
+  }
+}
+
+@keyframes corePulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.18;
+  }
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mascotBlink {
+  0%, 91%, 100% {
+    transform: scaleY(1);
+  }
+  94.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes mascotFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes mascotSpeak {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-9px) scale(1.028);
+  }
+}
+
+@keyframes mascotListen {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.035) rotate(-1.2deg);
+  }
+}
+
+@keyframes mascotShadow {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleX(0.84);
+    opacity: 0.24;
+  }
+}
+
+.anim-orbit {
+  animation: orbitSpin 18s linear infinite;
+}
+
+.anim-orbit-rev {
+  animation: orbitSpinReverse 26s linear infinite;
+}
+
+.anim-core-float {
+  animation: coreFloat 4.2s ease-in-out infinite;
+}
+
+.anim-core-pulse {
+  animation: corePulse 1.8s ease-in-out infinite;
+}
+
+.anim-wave-bar {
+  animation: waveBar 0.75s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.anim-mascot-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascotBlink 4.6s infinite;
+}
+
+.anim-mascot-float {
+  animation: mascotFloat 4.4s ease-in-out infinite;
+}
+
+.anim-mascot-speak {
+  animation: mascotSpeak 0.46s ease-in-out infinite;
+}
+
+.anim-mascot-listen {
+  animation: mascotListen 0.95s ease-in-out infinite;
+}
+
+.anim-mascot-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascotShadow 4.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-orbit,
+  .anim-orbit-rev,
+  .anim-core-float,
+  .anim-core-pulse,
+  .anim-wave-bar,
+  .anim-mascot-blink,
+  .anim-mascot-float,
+  .anim-mascot-speak,
+  .anim-mascot-listen,
+  .anim-mascot-shadow {
+    animation: none !important;
+  }
+}
+
+/* Mint-tinted sleek scrollbars */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(110, 231, 183, 0.18);
+  border-radius: 999px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(52, 211, 153, 0.48);
+}
+
+/* Utility surface class for crisp mint obsidian cards */
+.mint-surface {
+  background-color: #0c1613;
+  border-color: rgba(110, 231, 183, 0.12);
+}
+
+.mint-inset {
+  background-color: #08110e;
+  border-color: rgba(110, 231, 183, 0.09);
+}

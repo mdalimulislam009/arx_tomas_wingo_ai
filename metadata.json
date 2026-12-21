@@ -1,0 +1,6 @@
+{
+  "name": "ARX AI WinGo Terminal",
+  "description": "Professional WinGo quantitative pattern analysis, bilingual voice analyst, bankroll risk calculator, and live multi-mode signal dashboard by ARX OWNER ABIR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

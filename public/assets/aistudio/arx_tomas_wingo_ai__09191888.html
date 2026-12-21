@@ -1,0 +1,2980 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>ARX AI WinGo Prediction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Baloo+Da+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#050816; --bg2:#0a1030; --card:#0d1330; --card2:#121a42;
+    --line:rgba(255,176,32,.34); --line2:rgba(140,160,255,.20);
+    --orange:#ff7a00; --orange2:#ffb020; --gold:#ffd166; --text:#f6f3ff; --muted:#a9b2d8;
+    --green:#22c55e; --red:#ef4444; --violet:#a855f7;
+  }
+  html{scroll-behavior:smooth;overflow-x:clip;max-width:100%}
+  [hidden]{display:none!important}
+  svg,iframe{max-width:100%}
+  body{
+    margin:0; color:var(--text);
+    font-family:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(820px 460px at 50% -90px, rgba(37,64,175,.42), transparent 65%),
+      radial-gradient(640px 420px at 88% 26%, rgba(255,150,0,.10), transparent 60%),
+      linear-gradient(180deg,#070d28 0%, var(--bg) 42%, #03040f 100%);
+    overflow-x:clip; width:100%; max-width:100%;
+    min-height:100vh;
+    padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  button{font-family:inherit; cursor:pointer; min-height:36px}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px}
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:40;
+    background:rgba(5,8,22,.97);
+    border-bottom:1px solid var(--line2);
+  }
+  .topbar-in{max-width:760px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  .logo{
+    width:42px;height:42px;border-radius:50%;flex:0 0 auto;
+    background:radial-gradient(circle at 35% 30%, #ffd166, var(--orange) 62%, #d95d00);
+    display:grid;place-items:center; box-shadow:0 4px 14px rgba(255,140,0,.40);
+  }
+  .brand{font-family:"Baloo Da 2","Hind Siliguri",sans-serif;font-size:21px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+  .brand span{color:var(--gold);font-size:13.5px;font-weight:700;margin-left:5px;letter-spacing:.4px}
+  .spacer{flex:1}
+  .online{
+    display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;
+    border:1.5px solid rgba(34,197,94,.55);color:#4ade80;font-weight:700;font-size:14px;background:rgba(34,197,94,.08);
+    white-space:nowrap;
+  }
+  .online .dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e;animation:blinkdot 1.6s infinite}
+  .online.off{border-color:rgba(239,68,68,.55);color:#f87171;background:rgba(239,68,68,.08)}
+  .online.off .dot{background:#ef4444;box-shadow:0 0 10px #ef4444}
+  @keyframes blinkdot{0%,100%{opacity:1}50%{opacity:.35}}
+  .iconbtn{
+    width:42px;height:42px;border-radius:13px;border:1px solid var(--line2);
+    background:rgba(255,255,255,.04);color:var(--text);display:grid;place-items:center;font-size:18px;flex:0 0 auto;
+  }
+  .iconbtn:active{transform:scale(.95)}
+  .databadge{
+    display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:13px;
+    border:1px solid var(--line2);background:rgba(255,255,255,.04);font-weight:700;font-size:14px;white-space:nowrap;
+  }
+  .databadge b{background:var(--orange);color:#fff;border-radius:999px;padding:1px 9px;font-size:13px}
+  @media(max-width:560px){ .brand{font-size:18px} .brand span{display:none} .online{padding:5px 10px;font-size:13px} }
+  /* ---------- duration tabs ---------- */
+  .tabs{display:flex;gap:8px;margin:16px 0 4px;align-items:stretch}
+  .tab{
+    flex:1;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.04);
+    color:var(--muted);font-weight:700;font-size:16px;padding:9px 0;
+  }
+  .tab.active{background:linear-gradient(180deg,var(--orange2),var(--orange));color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(255,140,0,.32)}
+  .countdown{
+    display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:14px;
+    border:1px solid var(--line);background:rgba(255,122,0,.08);font-weight:700;white-space:nowrap;
+  }
+  .countdown b{color:var(--orange2);font-size:19px;font-variant-numeric:tabular-nums}
+  /* ---------- speech bubble ---------- */
+  .bubble{
+    position:relative;margin-top:18px;border:1.5px solid var(--line);border-radius:22px;
+    background:linear-gradient(180deg,rgba(24,32,74,.94),rgba(10,15,40,.96));
+    padding:16px 18px 18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 26px rgba(0,0,0,.38);
+  }
+  .bubble::after{
+    content:"";position:absolute;left:50%;bottom:-11px;width:20px;height:20px;
+    transform:translateX(-50%) rotate(45deg);
+    background:#0a0f2a;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);
+  }
+  .bubble-head{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line2);padding-bottom:10px;margin-bottom:12px}
+  .bubble-head .t{color:var(--orange2);font-weight:700;font-size:17px}
+  .bubble-head .lang{color:var(--muted);font-size:14px}
+  .replay{
+    margin-left:auto;border:1px solid var(--line);background:rgba(255,122,0,.12);color:#ffb14e;
+    border-radius:11px;padding:6px 14px;font-weight:700;font-size:14px;
+  }
+  .bubble-text{font-size:18.5px;line-height:1.65;min-height:56px;white-space:pre-line}
+  .bubble-text b{color:#ffb14e}
+  /* ---------- mascot ---------- */
+  .mascot-zone{position:relative;display:grid;place-items:center;padding:34px 0 6px;overflow:hidden}
+  .ring{position:absolute;border-radius:50%;border:1.5px solid rgba(168,85,247,.20);pointer-events:none}
+  .ring.r1{width:300px;height:300px}
+  .ring.r2{width:400px;height:400px;border-color:rgba(168,85,247,.12)}
+  .ring.r3{width:510px;height:510px;border-color:rgba(168,85,247,.07)}
+  .mascot{width:238px;max-width:80vw;height:auto;position:relative;z-index:2;animation:floaty 4.6s ease-in-out infinite;will-change:transform}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .mascot.speaking{animation:bounceSpeak .42s ease-in-out infinite}
+  @keyframes bounceSpeak{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-13px) scale(1.025)}}
+  .mascot.listening{animation:listenPulse .9s ease-in-out infinite}
+  @keyframes listenPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  .eye{transform-origin:center;transform-box:fill-box;animation:blink 4.4s infinite}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+  .mouth-talk{opacity:0}
+  .mascot.speaking .mouth-talk{opacity:1}
+  .mascot.speaking .mouth-smile{opacity:0}
+  @media (prefers-reduced-motion: reduce){
+    .mascot,.eye,.online .dot,.mic-btn.listening{animation:none}
+    .toast,.meter i{transition:none}
+  }
+  /* ---------- chips + mic ---------- */
+  .chips-label{color:var(--muted);font-size:15px;margin:14px 2px 9px;display:flex;gap:8px;align-items:center}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{
+    border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--text);
+    border-radius:999px;padding:9px 16px;font-size:15.5px;font-weight:600;
+  }
+  .chip:active{background:rgba(255,122,0,.22);border-color:var(--line)}
+  .mic-hint{text-align:center;color:var(--muted);font-size:16.5px;margin:22px 0 12px}
+  .mic-row{display:flex;align-items:center;justify-content:center;gap:26px}
+  .side-btn{
+    width:62px;height:62px;border-radius:19px;border:1px solid var(--line);
+    background:rgba(255,122,0,.10);color:#ffb14e;font-size:25px;display:grid;place-items:center;
+  }
+  .side-btn:active{transform:scale(.94)}
+  .mic-btn{
+    width:96px;height:96px;border-radius:50%;border:none;color:#fff;font-size:42px;
+    background:radial-gradient(circle at 35% 28%, #ffb14e, var(--orange) 62%, #e55f00);
+    box-shadow:0 10px 26px rgba(255,140,0,.42);display:grid;place-items:center;
+  }
+  .mic-btn:active{transform:scale(.96)}
+  .mic-btn.listening{animation:micPulse 1s ease-in-out infinite;background:radial-gradient(circle at 35% 28%,#fca5a5,#ef4444 62%,#b91c1c);box-shadow:0 14px 38px rgba(239,68,68,.55)}
+  @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}50%{box-shadow:0 0 0 20px rgba(239,68,68,0)}}
+  .mic-status{text-align:center;color:#f87171;font-weight:700;min-height:24px;margin-top:10px;font-size:15px}
+  /* ---------- cards ---------- */
+  .card{
+    margin-top:22px;border:1px solid var(--line2);border-radius:22px;padding:18px;
+    background:linear-gradient(180deg,rgba(24,32,74,.88),rgba(9,13,36,.94));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.36);
+  }
+  .card h2{margin:0 0 4px;font-size:20px;letter-spacing:.2px;font-family:"Baloo Da 2","Hind Siliguri",sans-serif}
+  .card h2 .accent{color:var(--gold)}
+  .sub{color:var(--muted);font-size:14px}
+  .sig-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+  .period-pill{border:1px solid var(--line);background:rgba(255,122,0,.1);color:#ffb14e;border-radius:999px;padding:4px 13px;font-weight:700;font-size:14px}
+  .engine-pill{border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;padding:4px 13px;font-size:13px;font-weight:600}
+  .sig-main{display:flex;align-items:center;gap:16px;margin:12px 0 4px;flex-wrap:wrap}
+  .sig-size{font-family:"Baloo Da 2",sans-serif;font-size:56px;font-weight:800;line-height:1;letter-spacing:1px}
+  .sig-size.big{color:#4ade80;text-shadow:0 0 16px rgba(34,197,94,.40)}
+  .sig-size.small{color:#f87171;text-shadow:0 0 16px rgba(239,68,68,.40)}
+  .sig-size.skip{color:#fbbf24;text-shadow:0 0 16px rgba(251,191,36,.38);font-size:44px}
+  .sig-size.wait{color:var(--muted);font-size:40px}
+  .agree-box{flex:1;min-width:170px}
+  .agree-num{font-size:15px;color:var(--muted)}
+  .agree-num b{color:var(--text);font-size:21px}
+  .meter{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+  .meter i{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--gold));transform:scaleX(0);transform-origin:left center;transition:transform .45s cubic-bezier(.22,1,.36,1)}
+  .sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:480px){.sig-grid{grid-template-columns:1fr}}
+  .mini{border:1px solid var(--line2);border-radius:16px;padding:13px 15px;background:rgba(255,255,255,.03)}
+  .mini .k{color:var(--muted);font-size:13.5px;font-weight:600}
+  .mini .v{font-size:24px;font-weight:800;font-family:"Baloo Da 2",sans-serif}
+  .v.green{color:#4ade80}.v.red{color:#f87171}
+  .balls{display:flex;gap:10px;margin-top:8px}
+  .ball{
+    width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+    font-weight:800;font-size:20px;color:#fff;box-shadow:inset -4px -6px 10px rgba(0,0,0,.35),0 6px 14px rgba(0,0,0,.4);
+  }
+  .ball.g{background:radial-gradient(circle at 34% 28%,#86efac,var(--green) 62%,#15803d)}
+  .ball.r{background:radial-gradient(circle at 34% 28%,#fca5a5,var(--red) 62%,#b91c1c)}
+  .ball.rv{background:linear-gradient(135deg,#ef4444 0 50%,#a855f7 50% 100%)}
+  .ball.gv{background:linear-gradient(135deg,#22c55e 0 50%,#a855f7 50% 100%)}
+  .ball.sm{width:38px;height:38px;font-size:17px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+  .stat{border:1px solid var(--line2);border-radius:15px;padding:10px 6px;text-align:center;background:rgba(255,255,255,.03)}
+  .stat .k{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.6px}
+  .stat .v{font-size:23px;font-weight:800;font-family:"Baloo Da 2",sans-serif}
+  .stat.pass .v{color:#4ade80}.stat.fail .v{color:#f87171}.stat.acc .v{color:#ffb14e}
+  .pattern-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pchip{border:1px solid var(--line2);background:rgba(168,85,247,.1);color:#d8b4fe;border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600}
+  .pchip b{color:#fff}
+  .why{margin-top:14px;border-top:1px dashed var(--line2);padding-top:12px;font-size:15.5px;line-height:1.65;color:#e6e1ff}
+  .why b{color:#ffb14e}
+  .settle-note{margin-top:10px;font-size:14.5px;color:#fbbf24;font-weight:600;min-height:20px}
+  /* history */
+  .last10{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+  .hitem{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .hitem .lab{font-size:11px;font-weight:800;letter-spacing:.5px}
+  .hitem .lab.B{color:#4ade80}.hitem .lab.S{color:#f87171}
+  .chart30{display:flex;align-items:flex-end;gap:3px;height:74px;margin-top:16px}
+  .chart30 i{flex:1;border-radius:4px 4px 0 0;min-width:4px}
+  .chart30 i.B{background:linear-gradient(180deg,#4ade80,#15803d)}
+  .chart30 i.S{background:linear-gradient(180deg,#f87171,#b91c1c)}
+  .legend{display:flex;gap:16px;color:var(--muted);font-size:13px;margin-top:8px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+  /* connection / manual */
+  .conn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media(max-width:480px){.conn-grid{grid-template-columns:1fr}}
+  .conn-grid .mini .v{font-size:17px;font-family:"Hind Siliguri",sans-serif}
+  .pathlist{margin-top:12px;border:1px solid var(--line2);border-radius:15px;padding:11px 14px;background:rgba(255,255,255,.03);font-size:14.5px;line-height:1.9}
+  .pathlist .prow{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+  .pathlist .pname{font-weight:700}
+  .pathlist .pstat{color:var(--muted);text-align:right;word-break:break-word}
+  .pathlist .pstat.ok{color:#4ade80}.pathlist .pstat.bad{color:#f87171}.pathlist .pstat.try{color:#fbbf24}
+  .conn-error{margin-top:10px;color:#f87171;font-size:14.5px;line-height:1.6;word-break:break-word}
+  .env-banner{margin-top:14px;border:1.5px solid rgba(251,191,36,.65);background:rgba(251,191,36,.12);color:#fde68a;border-radius:16px;padding:13px 16px;font-size:16px;line-height:1.65;font-weight:600}
+  .conn-env{margin-top:12px;color:var(--muted);font-size:14px;line-height:1.7;word-break:break-word}
+  .conn-env b{color:var(--text)}
+  .btn{
+    border:none;border-radius:13px;padding:11px 20px;font-weight:700;font-size:15.5px;color:#fff;
+    background:linear-gradient(180deg,var(--orange2),var(--orange));box-shadow:0 5px 16px rgba(255,140,0,.32);
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line2);box-shadow:none;color:var(--text)}
+  textarea{
+    width:100%;margin-top:12px;border-radius:14px;border:1px solid var(--line2);
+    background:rgba(0,0,0,.3);color:var(--text);padding:12px;font-family:inherit;font-size:15px;min-height:76px;resize:vertical;
+  }
+  .digitpad{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .digitpad button{
+    width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);
+    background:rgba(255,255,255,.05);color:var(--text);font-weight:800;font-size:18px;
+  }
+  .digitpad button:active{background:rgba(255,122,0,.3)}
+  .game-frame{flex:1 1 auto;width:100%;height:auto;min-height:0;border:0;border-radius:0;background:#0a0620;margin:0;display:block}
+  .game-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .game-open{display:inline-flex;align-items:center;min-height:44px;border-radius:13px;padding:11px 20px;font-weight:700;font-size:15.5px;color:#fff;text-decoration:none;background:linear-gradient(180deg,var(--orange2),var(--orange));box-shadow:0 5px 16px rgba(255,140,0,.32)}
+  .game-note{margin-top:10px;color:var(--muted);font-size:14.5px;line-height:1.6}
+  .game-blocked{margin-top:10px;color:#fbbf24;font-size:14.5px;line-height:1.6;font-weight:600}
+  .risk{
+    margin-top:22px;border:1.5px solid rgba(251,191,36,.45);border-radius:18px;padding:15px 17px;
+    background:rgba(251,191,36,.07);font-size:15.5px;line-height:1.65;color:#fde68a;
+  }
+  .risk b{color:#fbbf24}
+  .footer{text-align:center;color:var(--muted);font-size:13.5px;margin:26px 0 6px;line-height:1.7}
+  /* bottom input */
+  .bottombar{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:rgba(5,8,22,.97);border-top:1px solid var(--line2);
+  }
+  .bottom-in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center;
+    border:1.5px solid var(--line2);border-radius:20px;padding:7px 7px 7px 9px;background:rgba(16,22,54,.96)}
+  .langtoggle{display:flex;background:rgba(255,255,255,.06);border-radius:13px;padding:3px;flex:0 0 auto}
+  .langtoggle button{border:none;background:transparent;color:var(--muted);font-weight:700;font-size:14.5px;padding:7px 13px;border-radius:10px;min-height:36px}
+  .langtoggle button.active{background:linear-gradient(180deg,var(--orange2),var(--orange));color:#fff}
+  #chatInput{
+    flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--text);
+    font-family:inherit;font-size:16.5px;padding:8px 4px;
+  }
+  #chatInput::placeholder{color:#7d76a8}
+  .sendbtn{
+    width:48px;height:48px;border-radius:15px;border:none;flex:0 0 auto;color:#fff;font-size:20px;
+    background:linear-gradient(180deg,var(--orange2),var(--orange));box-shadow:0 8px 20px rgba(255,122,0,.4);
+    display:grid;place-items:center;
+  }
+  .sendbtn:active{transform:scale(.94)}
+  @media(max-width:480px){
+    .langtoggle button{padding:7px 9px;font-size:13.5px}
+    .sig-size{font-size:46px}
+    .mascot{width:205px}
+    .ring.r1{width:260px;height:260px}.ring.r2{width:345px;height:345px}.ring.r3{display:none}
+  }
+  /* ---------- frame switch (1 = Signal/AI, 2 = Game) ---------- */
+  .frame-tabs{display:flex;gap:6px;margin:14px 0 0;padding:5px;border:1px solid var(--line);
+    border-radius:18px;background:linear-gradient(180deg,rgba(24,32,74,.92),rgba(9,13,36,.95));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+  .frame-tab{flex:1;border:none;border-radius:13px;background:transparent;color:var(--muted);
+    font-weight:800;font-size:16.5px;padding:11px 6px;font-family:"Baloo Da 2","Hind Siliguri",sans-serif;
+    transition:transform .18s cubic-bezier(.22,1,.36,1),opacity .18s ease}
+  .frame-tab:active{transform:scale(.97)}
+  .frame-tab.active{background:linear-gradient(180deg,var(--gold),var(--orange));color:#241300;
+    box-shadow:0 4px 14px rgba(255,150,0,.35)}
+  .owner-strip{text-align:center;margin:10px 2px 0;font-size:13.5px;font-weight:700;
+    letter-spacing:.5px;color:var(--muted)}
+  .owner-strip b{color:var(--gold)}
+  .owner-strip a{color:#ffb14e;text-decoration:none;font-weight:800}
+  .owner-strip a:active{opacity:.7}
+  /* ---------- signal actions: copy + auto voice ---------- */
+  .sig-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .sig-actions .btn{flex:1;min-width:150px;min-height:48px;font-size:16px}
+  .btn.voice-on{background:linear-gradient(180deg,#1d7a45,#14532d);box-shadow:0 5px 16px rgba(34,197,94,.30)}
+  .btn.voice-off{background:rgba(255,255,255,.06);border:1px solid var(--line2);box-shadow:none;color:var(--muted)}
+  #signalCard{position:relative;border-color:var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,209,102,.14),0 12px 30px rgba(0,0,0,.40)}
+  #signalCard::before{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;border-radius:2px;
+    background:linear-gradient(90deg,transparent,var(--gold),var(--orange),transparent)}
+  /* ---------- small toast (WIN / LOSS / copy) ---------- */
+  .toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top,0px));z-index:90;
+    transform:translate(-50%,-18px);opacity:0;pointer-events:none;max-width:92vw;text-align:center;
+    padding:11px 22px;border-radius:999px;font-weight:800;font-size:17px;letter-spacing:.4px;
+    font-family:"Baloo Da 2","Hind Siliguri",sans-serif;color:#fff;
+    background:rgba(13,19,48,.97);border:1.5px solid var(--line);
+    box-shadow:0 10px 28px rgba(0,0,0,.45);
+    transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .28s ease}
+  .toast.show{transform:translate(-50%,0);opacity:1}
+  .toast.win{border-color:rgba(34,197,94,.75);color:#4ade80}
+  .toast.loss{border-color:rgba(239,68,68,.65);color:#f87171}
+  .toast.info{border-color:var(--line);color:var(--gold)}
+  /* (content-visibility removed: it caused squeezed/shifted layout in some phone WebViews) */
+  /* pause every loop when tab hidden or game frame open (CPU) */
+  body.anim-paused .mascot,body.anim-paused .eye,body.anim-paused .online .dot,
+  body.game-open .mascot,body.game-open .eye,body.game-open .online .dot{animation-play-state:paused}
+  .footer a{color:#ffb14e;text-decoration:none;font-weight:800}
+  .footer .owner{color:var(--gold);font-weight:800;letter-spacing:.6px;font-size:14.5px}
+  /* ---------- Frame 2: FULL-SCREEN game page (fixed overlay, no side column) ---------- */
+  #frameGame{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;
+    background:#050816;height:100dvh;width:100%}
+  #frameGame[hidden]{display:none!important}
+  .game-topbar{display:flex;align-items:center;gap:8px;flex:0 0 auto;
+    padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;
+    background:rgba(5,8,22,.98);border-bottom:1px solid var(--line)}
+  .game-back{flex:0 0 auto;border:none;border-radius:12px;padding:10px 14px;min-height:44px;
+    font-weight:800;font-size:15px;color:#241300;white-space:nowrap;
+    background:linear-gradient(180deg,var(--gold),var(--orange));box-shadow:0 4px 14px rgba(255,150,0,.35)}
+  .game-back:active{transform:scale(.96)}
+  .game-title{flex:1;min-width:0;text-align:center;font-weight:800;font-size:17px;line-height:1.25;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-family:"Baloo Da 2","Hind Siliguri",sans-serif}
+  .game-title small{display:block;font-size:11px;color:var(--gold);letter-spacing:.6px;font-weight:700}
+  .game-tool{flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+    border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--text);
+    font-size:18px;text-decoration:none}
+  .game-tool:active{transform:scale(.94)}
+  .game-blocked{margin:0;padding:10px 14px;flex:0 0 auto;background:rgba(251,191,36,.14);
+    color:#fde68a;font-size:14px;line-height:1.55;font-weight:600}
+  .game-note{margin:0;padding:6px 12px;flex:0 0 auto;font-size:12px;color:var(--muted);
+    text-align:center;background:rgba(5,8,22,.98)}
+  body.game-open{overflow:hidden}
+  body.game-open .bottombar{display:none}
+  /* ---------- Level 1-4 loss-control system ---------- */
+  .level-box{margin-top:14px;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;
+    background:linear-gradient(180deg,rgba(255,150,0,.14),rgba(255,122,0,.05))}
+  .level-box.cooldown{border-color:rgba(239,68,68,.65);background:rgba(239,68,68,.09)}
+  .level-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .level-big{font-family:"Baloo Da 2","Hind Siliguri",sans-serif;font-size:30px;font-weight:800;
+    line-height:1;color:var(--gold);letter-spacing:.5px}
+  .level-box.cooldown .level-big{color:#f87171}
+  .level-mult{border:1px solid var(--line);background:rgba(255,122,0,.14);color:#ffb14e;
+    border-radius:999px;padding:4px 13px;font-weight:800;font-size:14px;white-space:nowrap}
+  .level-pips{display:flex;gap:6px;margin-left:auto}
+  .pip{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    border:1.5px solid var(--line2);color:var(--muted);font-weight:800;font-size:15px}
+  .pip.on{background:linear-gradient(180deg,var(--gold),var(--orange));color:#241300;border-color:transparent;
+    box-shadow:0 3px 10px rgba(255,150,0,.4)}
+  .level-next{margin-top:9px;font-size:15px;color:#e6e1ff;line-height:1.55}
+  .level-next b{color:#ffb14e}
+  .level-warn{margin-top:3px;font-size:13px;color:#fbbf24;line-height:1.5}
+  .window-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .wchip{border:1px solid rgba(96,165,250,.4);background:rgba(59,130,246,.12);color:#bfdbfe;
+    border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600}
+  .wchip b{color:#fff}
+  .wchip.confirm{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.12);color:#bbf7d0}
+  @media(max-width:480px){
+    .level-big{font-size:25px}.pip{width:30px;height:30px;font-size:14px}
+    .game-title{font-size:15px}.game-back{padding:10px 11px;font-size:14px}
+  }
+  /* ---------- all-mode preload: per-tab data counts ---------- */
+  .tab{position:relative;line-height:1.15}
+  .tab small{display:block;font-size:11px;font-weight:700;opacity:.85;margin-top:2px;font-variant-numeric:tabular-nums}
+  .tab small::before{content:"● ";font-size:9px;color:#f87171}
+  .tab.mode-ok small::before{color:#4ade80}
+  .tab.active small{color:#fff}
+  .allmode-list{margin-top:12px;border:1px solid var(--line2);border-radius:15px;padding:11px 14px;background:rgba(255,255,255,.03);font-size:14.5px;line-height:1.9}
+  .allmode-list .prow{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+  .allmode-list .pname{font-weight:800}
+  .allmode-list .pstat{color:var(--muted)}
+  .allmode-list .pstat.ok{color:#4ade80}
+  /* ---------- Muse AI prediction box (only engine) ---------- */
+  .engines{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+  .engine-box{border:1px solid var(--line2);border-radius:16px;padding:13px 14px;background:rgba(255,255,255,.03);min-width:0}
+  .engine-box.muse{border-color:rgba(96,165,250,.45);background:rgba(59,130,246,.07)}
+  .engine-box .ename{font-weight:800;font-size:15.5px;font-family:"Baloo Da 2","Hind Siliguri",sans-serif}
+  .engine-box.muse .ename{color:#93c5fd}
+  .engine-box .everdict{font-size:27px;font-weight:800;font-family:"Baloo Da 2",sans-serif;line-height:1.2;margin-top:4px;overflow-wrap:anywhere}
+  .everdict.big{color:#4ade80}.everdict.small{color:#f87171}.everdict.wait{color:var(--muted);font-size:21px}
+  .engine-box .emeta{color:var(--muted);font-size:13.5px;line-height:1.55;margin-top:3px}
+  .engine-box .emeta b{color:var(--text)}
+  .final-banner{margin-top:12px;border:1.5px solid rgba(34,197,94,.55);background:rgba(34,197,94,.09);
+    border-radius:16px;padding:12px 15px;font-size:16.5px;font-weight:700;line-height:1.55}
+  .final-banner.skip{border-color:rgba(251,191,36,.65);background:rgba(251,191,36,.10);color:#fde68a}
+  .final-banner.wait{border-color:var(--line2);background:rgba(255,255,255,.03);color:var(--muted)}
+  .muse-note{margin-top:9px;color:var(--muted);font-size:13px;line-height:1.55}
+  .engine-acc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .engine-acc .stat .v{font-size:20px}
+  .engine-acc .sub2{color:var(--muted);font-size:12px;font-weight:600}
+  /* ---------- Firebase database sync status ---------- */
+  .fb-box{margin-top:12px;border:1px solid rgba(255,150,0,.45);border-radius:15px;padding:12px 14px;
+    background:linear-gradient(180deg,rgba(255,150,0,.10),rgba(255,122,0,.04));font-size:14.5px;line-height:1.6}
+  .fb-head{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+  #fbStatus{font-weight:800;font-size:16px;font-family:"Baloo Da 2","Hind Siliguri",sans-serif}
+  .fb-path{color:var(--muted);font-size:12.5px;font-weight:700}
+  .fb-detail{color:var(--muted);margin-top:3px;word-break:break-word}
+  .fb-detail b{color:var(--text)}
+  .fb-note{margin-top:8px;color:#e6e1ff}
+  .fb-warn{margin-top:7px;color:#fbbf24;font-size:13.5px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2.2"/><path d="M12 7v5l3.5 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="brand">ARX AI <span>👑 OWNER ABIR</span></div>
+    <div class="spacer"></div>
+    <div class="online off" id="onlineBadge"><span class="dot"></span><span id="onlineText">Connecting</span></div>
+    <button class="iconbtn" id="soundBtn" aria-label="সাউন্ড চালু/বন্ধ" title="সাউন্ড">🔊</button>
+    <div class="databadge" title="লোড হওয়া ড্র ডেটা">↻ <b id="dataBadge">0</b></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="env-banner" id="envBanner" hidden>⚠️ এটা Muse প্রিভিউ — এখানে লাইভ ডাটা আসবে না। HTML ফাইলটা ডাউনলোড করে Chrome-এ খুলুন।</div>
+
+  <!-- ===== Frame 1: Signal/AI · Frame 2: Game ===== -->
+  <div class="frame-tabs" role="tablist" aria-label="ফ্রেম বাছুন">
+    <button class="frame-tab active" id="frameTabSignal" data-frame="signal" role="tab" aria-selected="true">📡 সিগন্যাল / AI</button>
+    <button class="frame-tab" id="frameTabGame" data-frame="game" role="tab" aria-selected="false">🎮 গেম</button>
+  </div>
+  <div class="owner-strip">👑 AI OWNER: <b>ARX OWNER ABIR</b> · <a href="https://t.me/TOP_OWNER_ABIR_VAI" target="_blank" rel="noopener noreferrer">@TOP_OWNER_ABIR_VAI</a></div>
+
+  <div id="frameSignal">
+  <div class="tabs" role="tablist" aria-label="WinGo duration">
+    <button class="tab active" data-dur="30S">30S<small id="tabCount30S">0 ড্র</small></button>
+    <button class="tab" data-dur="1M">1M<small id="tabCount1M">0 ড্র</small></button>
+    <button class="tab" data-dur="3M">3M<small id="tabCount3M">0 ড্র</small></button>
+    <button class="tab" data-dur="5M">5M<small id="tabCount5M">0 ড্র</small></button>
+    <div class="countdown">⏱ <b id="countdown">--:--</b></div>
+  </div>
+
+  <section class="bubble" aria-live="polite">
+    <div class="bubble-head">
+      <span aria-hidden="true">✨</span>
+      <span class="t">সহজ AI (Muse AI)</span>
+      <span class="lang">· <span id="bubbleLang">বাংলা</span></span>
+      <button class="replay" id="replayBtn">🔊 Replay</button>
+    </div>
+    <div class="bubble-text" id="bubbleText">আসসালামু আলাইকুম! আমি Muse AI — WinGo মার্কেটের লাইভ প্যাটার্ন অ্যানালাইসিস করে প্রতি পিরিয়ডে প্রেডিকশন দিই। ডেটা লোড হচ্ছে, একটু অপেক্ষা করুন…</div>
+  </section>
+
+  <div class="mascot-zone">
+    <div class="ring r3"></div><div class="ring r2"></div><div class="ring r1"></div>
+    <svg class="mascot" id="mascot" viewBox="0 0 260 300" role="img" aria-label="ARX AI ঘড়ি ম্যাসকট">
+      <!-- legs -->
+      <path d="M112 228 v38" stroke="#1a1033" stroke-width="9" stroke-linecap="round"/>
+      <path d="M150 228 v38" stroke="#1a1033" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="104" cy="274" rx="24" ry="11" fill="#ff7a00" stroke="#1a1033" stroke-width="4"/>
+      <ellipse cx="160" cy="274" rx="24" ry="11" fill="#ff7a00" stroke="#1a1033" stroke-width="4"/>
+      <!-- arms -->
+      <path d="M48 150 q-16 44 -6 78" stroke="#1a1033" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M212 138 q20 40 10 80" stroke="#1a1033" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M34 224 q8 -8 17 0 q2 18 -8 26 q-11 -8 -9 -26z" fill="#fff" stroke="#1a1033" stroke-width="4"/>
+      <path d="M213 214 q9 -7 17 1 q1 18 -9 25 q-10 -9 -8 -26z" fill="#fff" stroke="#1a1033" stroke-width="4"/>
+      <!-- clock body -->
+      <circle cx="130" cy="128" r="102" fill="#ff7a00" stroke="#1a1033" stroke-width="6"/>
+      <circle cx="130" cy="128" r="88" fill="#ff8a1a"/>
+      <!-- ticks -->
+      <g stroke="#1a1033" stroke-width="5" stroke-linecap="round">
+        <path d="M130 44 v14"/><path d="M130 198 v14"/>
+        <path d="M46 128 h14"/><path d="M200 128 h14"/>
+        <path d="M71 69 l10 10"/><path d="M189 69 l-10 10"/>
+        <path d="M71 187 l10 -10"/><path d="M189 187 l-10 -10"/>
+      </g>
+      <!-- eyes -->
+      <g class="eye">
+        <ellipse cx="98" cy="118" rx="19" ry="25" fill="#fff" stroke="#1a1033" stroke-width="4"/>
+        <circle cx="101" cy="124" r="9.5" fill="#1a1033"/>
+        <circle cx="104.5" cy="119" r="3.4" fill="#fff"/>
+      </g>
+      <g class="eye">
+        <ellipse cx="164" cy="118" rx="19" ry="25" fill="#fff" stroke="#1a1033" stroke-width="4"/>
+        <circle cx="161" cy="124" r="9.5" fill="#1a1033"/>
+        <circle cx="164.5" cy="119" r="3.4" fill="#fff"/>
+      </g>
+      <!-- lashes -->
+      <g stroke="#1a1033" stroke-width="4" stroke-linecap="round">
+        <path d="M84 94 l-7 -9"/><path d="M98 90 v-12"/><path d="M112 94 l7 -9"/>
+        <path d="M150 94 l-7 -9"/><path d="M164 90 v-12"/><path d="M178 94 l7 -9"/>
+      </g>
+      <circle cx="131" cy="132" r="5" fill="#1a1033"/>
+      <!-- cheeks -->
+      <ellipse cx="76" cy="152" rx="12" ry="7" fill="#ffb14e" opacity=".75"/>
+      <ellipse cx="186" cy="152" rx="12" ry="7" fill="#ffb14e" opacity=".75"/>
+      <!-- mouth -->
+      <path class="mouth-smile" d="M104 156 q27 22 54 0" stroke="#1a1033" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse class="mouth-talk" cx="131" cy="164" rx="15" ry="11" fill="#7c2d12" stroke="#1a1033" stroke-width="4"/>
+    </svg>
+  </div>
+
+  <div class="chips-label">💬 দ্রুত প্রশ্ন করার পরামর্শ:</div>
+  <div class="chips" id="chips">
+    <button class="chip">পরের সিগন্যাল দাও</button>
+    <button class="chip">মার্কেট অ্যানালাইসিস করো</button>
+    <button class="chip">কেন এই সিগন্যাল?</button>
+    <button class="chip">কোন নম্বর আসতে পারে?</button>
+    <button class="chip">রিস্ক ম্যানেজমেন্ট বলো</button>
+  </div>
+
+  <div class="mic-hint">মাইক্রোফোনে চাপুন অথবা লিখে প্রশ্ন করুন</div>
+  <div class="mic-row">
+    <button class="side-btn" id="stopBtn" aria-label="ভয়েস থামান" title="থামান">✋</button>
+    <button class="mic-btn" id="micBtn" aria-label="ভয়েসে প্রশ্ন করুন" title="ভয়েস">🎤</button>
+    <button class="side-btn" id="speakSignalBtn" aria-label="সিগন্যাল শুনুন" title="সিগন্যাল শুনুন">🔊</button>
+  </div>
+  <div class="mic-status" id="micStatus"></div>
+
+  <!-- ===== signal card ===== -->
+  <section class="card" id="signalCard">
+    <div class="sig-top">
+      <h2>🎯 লাইভ সিগন্যাল <span class="accent" id="sigDurLabel">WinGo 30S</span></h2>
+      <span class="period-pill" id="sigPeriod">পিরিয়ড: —</span>
+      <span class="engine-pill">🧠 Muse AI Engine · Sequence + Markov + Balance · Level 1–4</span>
+    </div>
+    <div class="sub">Agreement = মডেলগুলোর ঐকমত্য (জয়ের গ্যারান্টি নয়) · <span id="sigSource">ডেটা লোড হচ্ছে…</span></div>
+    <div class="level-box" id="levelBox">
+      <div class="level-top">
+        <div class="level-big" id="levelBig">LEVEL 1/4</div>
+        <span class="level-mult" id="levelMult">×1 unit · Gate ≥54%</span>
+        <div class="level-pips" id="levelPips" aria-label="বর্তমান লেভেল"></div>
+      </div>
+      <div class="level-next" id="levelNext">জিতলে <b>Level 1</b> · হারলে <b>Level 2</b></div>
+      <div class="level-warn">⚠️ Level বাড়লে ঝুঁকিও বাড়ে (×2/×4/×8 = তত গুণ টাকা ঝুঁকিতে)। Level 4-এর পর STOP — আর বাড়াবেন না। এটি loss-control সিস্টেম, জয়ের গ্যারান্টি নয়।</div>
+    </div>
+    <div class="engines" aria-label="Muse AI প্রেডিকশন">
+      <div class="engine-box muse">
+        <div class="ename">🧠 Muse AI প্রেডিকশন</div>
+        <div class="everdict wait" id="museVerdict">WAIT</div>
+        <div class="emeta" id="museMeta">Sequence match · Markov · Multi-window balance · Streak/Due<br>ডেটা লোড হচ্ছে…</div>
+      </div>
+    </div>
+    <div class="final-banner wait" id="finalBanner">🎯 Muse AI সিগন্যাল: ডেটা লোড হচ্ছে…</div>
+    <div class="muse-note">🧠 Muse AI সিস্টেমের প্যারামিটার Firebase (arx_ai/muse_ai_system) থেকে লোড হয়, অ্যানালাইসিস ফোনেই চলে (live cloud AI নয়); Firebase অফলাইন হলে embedded ডিফল্ট সিস্টেমে চলবে। প্রতি পিরিয়ডে সিগন্যাল অথবা কারণসহ SKIP আসবে। Agreement% = মডেল ঐকমত্য, জয়ের গ্যারান্টি নয় — রেজাল্ট র‍্যান্ডম।</div>
+    <div class="sig-main">
+      <div class="sig-size wait" id="sigSize">WAIT</div>
+      <div class="agree-box">
+        <div class="agree-num">Size Agreement <b id="sigAgree">—</b></div>
+        <div class="meter"><i id="sigMeter"></i></div>
+        <div class="agree-num" style="margin-top:6px" id="sigLean">লাইভ ডেটার অপেক্ষায়…</div>
+      </div>
+    </div>
+    <div class="sig-grid">
+      <div class="mini">
+        <div class="k">কালার সিগন্যাল (RED / GREEN)</div>
+        <div class="v" id="sigColor">—</div>
+        <div class="sub" id="sigColorAgree">Agreement —</div>
+      </div>
+      <div class="mini">
+        <div class="k">সম্ভাব্য নম্বর (Top 3)</div>
+        <div class="balls" id="numBalls"></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat pass"><div class="k">PASS</div><div class="v" id="statPass">0</div></div>
+      <div class="stat fail"><div class="k">FAIL</div><div class="v" id="statFail">0</div></div>
+      <div class="stat acc"><div class="k">ACCURACY</div><div class="v" id="statAcc">—</div></div>
+      <div class="stat"><div class="k">DATA</div><div class="v" id="statData">0</div></div>
+    </div>
+    <div class="engine-acc" aria-label="Muse AI-এর মাপা accuracy">
+      <div class="stat"><div class="k">🧠 MUSE AI ACC</div><div class="v" id="accMuse">—</div><div class="sub2" id="accMuseSub">0/0 settled</div></div>
+      <div class="stat acc"><div class="k">🎯 ISSUED ACC</div><div class="v" id="accFinal">—</div><div class="sub2" id="accFinalSub">0/0 issued</div></div>
+      <div class="stat"><div class="k">SETTLED</div><div class="v" id="accSettled">0</div><div class="sub2">আসল পিরিয়ড</div></div>
+    </div>
+    <div class="sub" style="margin-top:8px">উপরের accuracy সেটল হওয়া আসল পিরিয়ড থেকে মাপা (Muse AI = প্রতি পিরিয়ডের verdict, Issued = শুধু Gate পেরোনো সিগন্যাল) — কোনো দাবি নয়, রেজাল্ট র‍্যান্ডম।</div>
+    <div class="pattern-chips" id="patternChips"></div>
+    <div class="pattern-chips" id="museChips"></div>
+    <div class="window-chips" id="windowChips"></div>
+    <div class="why" id="whyText"><b>কেন এই সিগন্যাল?</b> ডেটা লোড হলে এখানে প্যাটার্ন অ্যানালাইসিস দেখাবে।</div>
+    <div class="settle-note" id="settleNote"></div>
+    <div class="sig-actions">
+      <button class="btn" id="copySignalBtn">📋 সিগন্যাল কপি করুন</button>
+      <button class="btn voice-on" id="voiceToggleBtn" aria-pressed="true">🔊 Auto Voice ON</button>
+    </div>
+    <div class="sub" style="margin-top:9px">নতুন সিগন্যাল এলেই ভয়েসে বলবে · কপি করে যেকোনো জায়গায় পেস্ট করুন</div>
+  </section>
+
+  <!-- ===== history ===== -->
+  <section class="card cv">
+    <h2>📊 সাম্প্রতিক <span class="accent">রেজাল্ট</span></h2>
+    <div class="sub">শেষ ১০টি ড্র (নতুন → পুরনো) ও শেষ ৩০টির BIG/SMALL চার্ট</div>
+    <div class="last10" id="last10"></div>
+    <div class="chart30" id="chart30"></div>
+    <div class="legend">
+      <span><i style="background:#22c55e"></i>BIG (5–9)</span>
+      <span><i style="background:#ef4444"></i>SMALL (0–4)</span>
+      <span>সবুজ = বিজোড় · লাল = জোড় · 0 লাল/বেগুনি · 5 সবুজ/বেগুনি</span>
+    </div>
+  </section>
+
+  <!-- ===== connection ===== -->
+  <section class="card cv">
+    <h2>🔌 Connection <span class="accent">প্যানেল</span></h2>
+    <div class="conn-grid">
+      <div class="mini"><div class="k">API স্ট্যাটাস</div><div class="v" id="connStatus">চেক হচ্ছে…</div></div>
+      <div class="mini"><div class="k">কানেকশন পাথ</div><div class="v" id="connPath">—</div></div>
+      <div class="mini"><div class="k">লোড হওয়া ড্র</div><div class="v" id="connCount">0</div></div>
+      <div class="mini"><div class="k">শেষ সফল সিঙ্ক</div><div class="v" id="connSync">—</div></div>
+      <div class="mini"><div class="k">শেষ ইস্যু (Last Issue)</div><div class="v" id="connIssue">—</div></div>
+      <div class="mini"><div class="k">চেষ্টা (Attempts)</div><div class="v" id="connAttempts">0</div></div>
+    </div>
+    <div class="allmode-list" id="allModeList" aria-label="সব মোডের ডেটা স্ট্যাটাস"></div>
+    <div class="fb-box" id="fbBox" aria-label="Firebase ডাটাবেস স্ট্যাটাস">
+      <div class="fb-head"><span id="fbStatus">🟡 Firebase Syncing…</span><span class="fb-path">🔥 arx_ai/ · abirhackadmin</span></div>
+      <div class="fb-detail" id="fbSystemStatus">🧠 Muse AI System: Firebase থেকে লোড হচ্ছে…</div>
+      <div class="fb-detail" id="fbDetail">Firebase Realtime Database-এ কানেক্ট হচ্ছে…</div>
+      <div class="fb-note">🧠 <b>Muse AI প্রেডিকশন সিস্টেমটাই Firebase-এ থাকে</b> (<b>arx_ai/muse_ai_system</b>: Sequence/Markov/Balance/Streak/Momentum-এর সব প্যারামিটার ও ওয়েট, backtest ওয়েটিং, Level Gate 54/56/58/60, SKIP রুল, কালার/নম্বর রুল) — অ্যাপ খুললেই সিস্টেম Firebase থেকে লোড হয়ে সেই প্যারামিটার দিয়েই প্রেডিকশন চলে, সাথে Level/PASS-FAIL/accuracy/সিগন্যাল হিস্ট্রিও সেভ থাকে। ভবিষ্যতে অন্য স্টুডিও দিয়ে ডিজাইন এডিট করলেও শুধু <b>firebaseConfig + এই system loader</b> রাখলেই একই Muse AI প্রেডিকশন সিস্টেম ফিরে আসবে। ডাটাবেসে executable কোড থাকে না, ডাটাবেস থেকে কোনো কোড eval/চালানোও হয় না — ছোট engine interpreter ফাইলেই থাকে।</div>
+      <div style="margin-top:11px"><button class="btn ghost" id="fbSaveSystemBtn">🧠 Muse AI সিস্টেম Firebase-এ সেভ করো</button></div>
+      <div class="fb-warn">🔐 সতর্কতা: Firebase rules এখন public read/write — ডাটাবেস লিংক জানলে যে কেউ ডেটা বদলাতে পারবে। পরে Firebase Console-এ rules/Auth দিয়ে লক করে নেওয়া উচিত।</div>
+    </div>
+    <div class="conn-env" id="connEnv"></div>
+    <div class="pathlist" id="pathList" aria-label="প্রতিটি কানেকশন পাথের স্ট্যাটাস"></div>
+    <div class="conn-error" id="connError"></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="retryBtn">↻ আবার কানেক্ট করুন</button>
+      <button class="btn ghost" id="manualToggle">✍️ Manual Mode</button>
+    </div>
+    <div id="manualBox" hidden>
+      <div class="sub" style="margin-top:14px">API না চললে শেষের অন্তত ২০টি নম্বর পুরনো → নতুন ক্রমে পেস্ট করুন (যেমন: 3 7 1 9 4 …)। তারপর প্রতিটি নতুন রেজাল্ট নিচের প্যাডে চাপুন — সিগন্যাল অটো সেটল হবে।</div>
+      <textarea id="manualInput" placeholder="যেমন: 3,7,1,9,4,6,2,8,5,0,3,7,9,1,4,6,8,2,5,7,3,9"></textarea>
+      <div style="margin-top:10px"><button class="btn" id="manualLoad">Manual ডেটা চালু করুন</button></div>
+      <div class="sub" style="margin-top:14px">নতুন রেজাল্ট এসেছে? নম্বরে চাপুন:</div>
+      <div class="digitpad" id="digitPad"></div>
+    </div>
+  </section>
+
+
+  </div><!-- /frameSignal -->
+
+
+
+  <div class="risk">
+    ⚠️ <b>রিস্ক সতর্কতা:</b> WinGo-র প্রতিটি ড্র সম্পূর্ণ র‍্যান্ডম — আগের রেজাল্ট পরেরটাকে বদলায় না। এই অ্যাপ শুধু প্যাটার্ন অ্যানালাইসিস দেখায়, জয়ের কোনো গ্যারান্টি দেয় না। হার সহ্য করতে পারবেন না এমন টাকা বাজি ধরবেন না। Level সিস্টেমে ×2/×4/×8 মানে তত গুণ ঝুঁকি — Level 4-এর পর STOP/cooldown, এর বেশি কখনো বাড়াবেন না, আর দৈনিক stop-loss ঠিক রাখুন।
+  </div>
+
+  <div class="footer"><span class="owner">👑 AI OWNER: ARX OWNER ABIR</span><br>
+    <a href="https://t.me/TOP_OWNER_ABIR_VAI" target="_blank" rel="noopener noreferrer">@TOP_OWNER_ABIR_VAI</a> · ARX AI Voice Assistant<br>
+    Pattern analysis only — results are random.</div>
+</main>
+
+
+<!-- ===== Frame 2: FULL-SCREEN game page (fixed overlay; iframe lazy-loads on first open) ===== -->
+<div id="frameGame" hidden>
+  <div class="game-topbar">
+    <button class="game-back" id="gameBackBtn">📡 সিগন্যাল</button>
+    <div class="game-title">🎮 গেম / Game<small>👑 ARX OWNER ABIR</small></div>
+    <button class="game-tool" id="gameReload" aria-label="গেম রিলোড" title="গেম রিলোড">🔄</button>
+    <a class="game-tool" href="https://neoxclub20.com/register?inviteCode=FG98KTN&amp;from=web" target="_blank" rel="noopener noreferrer" aria-label="ব্রাউজারে খুলো / Open in browser" title="ব্রাউজারে খুলো / Open in browser">↗</a>
+  </div>
+  <div class="game-blocked" id="gameBlocked" hidden>⚠️ গেম সাইটটি অ্যাপের ভিতরে লোড হচ্ছে না (সাইটটি iframe ব্লক করে থাকতে পারে)। উপরের ↗ বাটনে চাপ দিয়ে ব্রাউজারে খুলুন।</div>
+  <iframe class="game-frame" id="gameFrame" title="গেম সাইট"
+    data-src="https://neoxclub20.com/register?inviteCode=FG98KTN&amp;from=web"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allow="fullscreen; payment" allowfullscreen
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+  <div class="game-note" id="gameNote">লগইন/রেজিস্টার ওই গেম সাইটেই হবে — এই অ্যাপ আপনার পাসওয়ার্ড দেখে না বা সংরক্ষণ করে না। সিগন্যাল/ভয়েস ব্যাকগ্রাউন্ডে চলতে থাকবে।</div>
+</div><!-- /frameGame -->
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="bottombar">
+  <div class="bottom-in">
+    <div class="langtoggle" id="langToggle">
+      <button data-lang="bn" class="active">বাংলা</button>
+      <button data-lang="en">EN</button>
+      <button data-lang="auto">Auto</button>
+    </div>
+    <input id="chatInput" type="text" placeholder="প্রশ্ন লিখুন…" autocomplete="off" enterkeyhint="send">
+    <button class="sendbtn" id="sendBtn" aria-label="পাঠান">➤</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= ARX AI WinGo — Muse AI prediction engine ================= */
+var DURATIONS = {"30S":30,"1M":60,"3M":180,"5M":300};
+var MODES = ["30S","1M","3M","5M"];
+function freshConn(){ return {ok:false, path:"—", lastSync:null, cached:false, cachedAt:null, loading:false, lastError:"", paths:{}, attempts:0, failStreak:0}; }
+var state = {
+  dur:"30S", langMode:"bn", sound:true, interacted:false,
+  history:{},          /* dur -> [{issue,num}] newest first */
+  manual:{active:false, nums:[], period:0},
+  signal:null,         /* current mode signal (alias of signalByDur[dur]) */
+  signalByDur:{},      /* dur -> locked signal for its current issue */
+  engineStats:{},      /* dur -> {arx:{pass,fail},muse:{...},final:{...}} measured, settled only */
+  modeConn:{},         /* dur -> connection state; state.conn aliases the current mode */
+  pending:{},          /* dur -> {issue,size,skip} */
+  settled:{},          /* dur -> [issue,...] */
+  stats:{},            /* dur -> {pass,fail} */
+  level:{},            /* dur -> {lvl,cooldownUntil,cooldownLeft,recent[]} */
+  conn:null,
+  syncQueued:null, offlineAnnounced:false,
+  frame:"signal", voiceAnnounce:true, lastVoicedKey:null, pendingVoice:null, settleVoiceKind:null,
+  lastAnswer:"", lastAnswerLang:"bn", announcedFor:null
+};
+var LS = {
+  get:function(k,d){ try{ var v=localStorage.getItem("arxai_"+k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set:function(k,v){ try{ localStorage.setItem("arxai_"+k, JSON.stringify(v)); }catch(e){} }
+};
+state.pending = LS.get("pending",{});
+state.settled = LS.get("settled",{});
+state.stats   = LS.get("stats",{});
+state.level   = LS.get("level",{});
+state.engineStats = LS.get("engineStats",{});
+MODES.forEach(function(m){ state.modeConn[m]=freshConn(); });
+state.conn = state.modeConn[state.dur]; /* alias: existing current-mode code keeps working */
+function connOf(dur){ if(!state.modeConn[dur]) state.modeConn[dur]=freshConn(); return state.modeConn[dur]; }
+function engineStatsOf(dur){
+  var e=state.engineStats[dur];
+  if(!e || typeof e!=="object") e={};
+  ["arx","muse","final"].forEach(function(k){
+    if(!e[k] || typeof e[k]!=="object") e[k]={pass:0,fail:0};
+    e[k].pass=+e[k].pass||0; e[k].fail=+e[k].fail||0;
+  });
+  state.engineStats[dur]=e;
+  return e;
+}
+function saveEngineStats(){ LS.set("engineStats",state.engineStats); }
+var rememberedPath = LS.get("path", null);
+state.voiceAnnounce = LS.get("voiceAnnounce", true) !== false;
+
+/* ================================================================
+   🔥 FIREBASE INIT — Muse AI প্রেডিকশন সিস্টেমের ডাটাবেস
+   ভবিষ্যতে অন্য স্টুডিও/টুল দিয়ে ডিজাইন এডিট করলেও শুধু এই
+   firebaseConfig + arx_ai path + নিচের system loader রাখলেই
+   একই Muse AI প্রেডিকশন সিস্টেম Firebase থেকে ফিরে আসবে —
+   ডিজাইন বদলালেও প্রেডিকশন সিস্টেম হারাবে না।
+   ডাটাবেসে থাকে: Muse AI সিস্টেমের পুরো প্যারামিটার/মডেল
+   ডেফিনিশন (arx_ai/muse_ai_system) + স্টেট/হিস্ট্রি ডেটা।
+   ডাটাবেসে কোনো executable JS কোড থাকে না এবং ডাটাবেস থেকে
+   কোনো কোড eval/চালানো হয় না (rules public বলে সেটা বিপজ্জনক
+   হতো) — ছোট engine interpreter এই ফাইলেই থাকে, সেটাই
+   Firebase থেকে লোড হওয়া প্যারামিটার দিয়ে প্রেডিকশন চালায়।
+   SDK নয়, Realtime Database REST API (fetch) ব্যবহার করা হয়েছে
+   যাতে downloaded HTML ফাইল phone Chrome-এও চলে।
+   ================================================================ */
+var firebaseConfig = {
+  apiKey: "AIzaSyBrNaFnXfhl1PUENlDxt7IpZo855slqymU",
+  authDomain: "abirhackadmin.firebaseapp.com",
+  databaseURL: "https://abirhackadmin-default-rtdb.firebaseio.com",
+  projectId: "abirhackadmin",
+  storageBucket: "abirhackadmin.appspot.com",
+  messagingSenderId: "73986520865",
+  appId: "1:73986520865:web:0e115f5ca06c2a32d93060"
+};
+var FB_ROOT = firebaseConfig.databaseURL.replace(/\/+$/,"") + "/arx_ai";
+var FB_SIGNAL_CAP = 200; /* per mode signal history cap in Firebase */
+
+/* ---------- 🧠 Muse AI prediction system: embedded default ----------
+   এই পুরো ডেফিনিশনটাই arx_ai/muse_ai_system-এ সেভ থাকে। অ্যাপ
+   খুললে Firebase থেকে লোড হয় (নতুন version/updatedAt জিতবে);
+   Firebase অফলাইন/খালি হলে এই embedded default দিয়েই চলবে,
+   সিগন্যাল কখনো আটকাবে না। */
+var DEFAULT_MUSE_SYSTEM = {
+  systemName: "Muse AI WinGo Prediction System",
+  version: "1.0",
+  updatedAt: 1797825895000,
+  owner: { name: "ARX OWNER ABIR", telegram: "@TOP_OWNER_ABIR_VAI" },
+  modes: ["30S","1M","3M","5M"],
+  methods: {
+    sequenceMatch: { enabled:true, lengths:[4,5,6], lengthWeights:[1,2,3],
+      minHistoryExtra:8, minMatches:3, laplace:1, matchWeightDivisor:14,
+      detailMinMatches:4, clamp:[0.22,0.78] },
+    markov: { enabled:true, minHistory:12, order2MinHistory:20,
+      order1Laplace:2, order2Laplace:1.5, order2MinSamples:4,
+      order2MaxWeight:0.65, order2WeightDivisor:30, clamp:[0.22,0.78] },
+    windowBalance: { enabled:true, windows:[10,30,100,300],
+      weights:[0.30,0.30,0.25,0.15], minWindow:8, pull:0.62, clamp:[0.26,0.74] },
+    streakDue: { enabled:true, minRuns:6, laplace:1.5, fallbackBase:0.62,
+      fallbackPerStreak:0.045, fallbackClamp:[0.30,0.62], clamp:[0.22,0.78] },
+    momentum: { enabled:true, window:60, decay:0.94, strength:0.72, clamp:[0.26,0.74] }
+  },
+  backtest: { window:50, minHistory:40, neutralBand:0.03, baseWeight:0.30,
+    accuracySlope:3.0, weightClamp:[0.15,1.5] },
+  agreement: { ensembleClamp:[0.28,0.72], methodClamp:[0.05,0.95],
+    rule:"agreement% = max(pBig,1-pBig)*100; model consensus, not a win guarantee" },
+  level: { gates:[54,56,58,60], multipliers:[1,2,4,8], cooldownPeriods:3,
+    adaptive:{ minRecent:6, winRateBelow:0.4, gateBonus:2 },
+    dragon:{ streakAtLeast:6, gateBonus:3 }, maxGate:66,
+    rule:"win -> Level 1; loss -> next level; Level 4 loss -> cooldown SKIP, then Level 1" },
+  skip: { rule:"agreement < level gate => SKIP; cooldown => SKIP; SKIP never changes level or PASS/FAIL" },
+  color: { rule:"odd = GREEN side, even = RED side, 0 = red/violet, 5 = green/violet",
+    method:"same 5-method ensemble on the GREEN/RED series" },
+  numbers: { top:3, freqWindow:120, transitionDivisor:6, gapDivisor:28,
+    weights:{ size:3.2, color:2.0, frequency:2.2, transition:1.1, dueGap:0.8 } },
+  templates: {
+    voiceBn: "মিউজ এ আই সিগন্যাল। লেভেল {level}। পিরিয়ড {periodTail}। {sizeBn}, {colorBn}। নম্বর {numbers}। এগ্রিমেন্ট {agreement} পারসেন্ট।",
+    voiceEn: "Muse AI signal. Level {level}. Period ending {periodTail}. {size}, {color}. Numbers {numbers}. Agreement {agreement} percent.",
+    copyHeader: "🎯 Muse AI WinGo Signal",
+    copyFooter: "👑 AI OWNER: ARX OWNER ABIR\n@TOP_OWNER_ABIR_VAI",
+    winToast: "Period -{periodTail5} WIN ✅"
+  },
+  note: "Parameter/model definition only — no executable code is stored in or loaded from the database. Results are random; agreement is model consensus, never a win guarantee."
+};
+function fbClone(o){ return JSON.parse(JSON.stringify(o)); }
+var SYS = fbClone(DEFAULT_MUSE_SYSTEM); /* active system the engine runs on */
+
+/* ---------- sanitize a system definition loaded from Firebase ----------
+   Public rules mean anyone could tamper: every field is type- and
+   range-checked and merged onto the embedded default. Strings are
+   plain text only, never executed. */
+function fbNum(v,def,min,max){ v=parseFloat(v); return isFinite(v)?clamp(v,min,max):def; }
+function fbInt(v,def,min,max){ return Math.round(fbNum(v,def,min,max)); }
+function fbBool(v,def){ return typeof v==="boolean"?v:def; }
+function fbStr(v,def,maxLen){ return (typeof v==="string"&&v.trim())?v.slice(0,maxLen||200):def; }
+function fbNumArray(v,def,min,max,maxLen){
+  if(!Array.isArray(v)||!v.length) return def.slice();
+  var out=v.slice(0,maxLen||8).map(function(x,i){ return fbNum(x,def[Math.min(i,def.length-1)],min,max); });
+  return out.length?out:def.slice();
+}
+function fbClampPair(v,def){
+  var a=fbNumArray(v,def,0.01,0.99,2);
+  if(a.length<2) a=[a[0],def[1]];
+  if(a[0]>=a[1]) return def.slice();
+  return a;
+}
+function sanitizeMuseSystem(remote){
+  var d=DEFAULT_MUSE_SYSTEM, s=fbClone(d);
+  if(!remote||typeof remote!=="object") return s;
+  s.systemName=fbStr(remote.systemName,d.systemName,120);
+  s.version=fbStr(remote.version,d.version,20);
+  s.updatedAt=fbNum(remote.updatedAt,d.updatedAt,0,4102444800000);
+  if(remote.owner&&typeof remote.owner==="object"){
+    s.owner.name=fbStr(remote.owner.name,d.owner.name,80);
+    s.owner.telegram=fbStr(remote.owner.telegram,d.owner.telegram,80);
+  }
+  var m=(remote.methods&&typeof remote.methods==="object")?remote.methods:{};
+  var q;
+  q=m.sequenceMatch||{};
+  s.methods.sequenceMatch.enabled=fbBool(q.enabled,true);
+  s.methods.sequenceMatch.lengths=fbNumArray(q.lengths,d.methods.sequenceMatch.lengths,2,10,6).map(function(x){return Math.round(x);});
+  s.methods.sequenceMatch.lengthWeights=fbNumArray(q.lengthWeights,d.methods.sequenceMatch.lengthWeights,0,20,6);
+  s.methods.sequenceMatch.minHistoryExtra=fbInt(q.minHistoryExtra,8,0,100);
+  s.methods.sequenceMatch.minMatches=fbInt(q.minMatches,3,1,50);
+  s.methods.sequenceMatch.laplace=fbNum(q.laplace,1,0,10);
+  s.methods.sequenceMatch.matchWeightDivisor=fbNum(q.matchWeightDivisor,14,1,200);
+  s.methods.sequenceMatch.detailMinMatches=fbInt(q.detailMinMatches,4,1,50);
+  s.methods.sequenceMatch.clamp=fbClampPair(q.clamp,d.methods.sequenceMatch.clamp);
+  q=m.markov||{};
+  s.methods.markov.enabled=fbBool(q.enabled,true);
+  s.methods.markov.minHistory=fbInt(q.minHistory,12,2,200);
+  s.methods.markov.order2MinHistory=fbInt(q.order2MinHistory,20,2,300);
+  s.methods.markov.order1Laplace=fbNum(q.order1Laplace,2,0,20);
+  s.methods.markov.order2Laplace=fbNum(q.order2Laplace,1.5,0,20);
+  s.methods.markov.order2MinSamples=fbInt(q.order2MinSamples,4,1,100);
+  s.methods.markov.order2MaxWeight=fbNum(q.order2MaxWeight,0.65,0,1);
+  s.methods.markov.order2WeightDivisor=fbNum(q.order2WeightDivisor,30,1,500);
+  s.methods.markov.clamp=fbClampPair(q.clamp,d.methods.markov.clamp);
+  q=m.windowBalance||{};
+  s.methods.windowBalance.enabled=fbBool(q.enabled,true);
+  s.methods.windowBalance.windows=fbNumArray(q.windows,d.methods.windowBalance.windows,3,1000,6).map(function(x){return Math.round(x);});
+  s.methods.windowBalance.weights=fbNumArray(q.weights,d.methods.windowBalance.weights,0,5,6);
+  s.methods.windowBalance.minWindow=fbInt(q.minWindow,8,1,100);
+  s.methods.windowBalance.pull=fbNum(q.pull,0.62,0,3);
+  s.methods.windowBalance.clamp=fbClampPair(q.clamp,d.methods.windowBalance.clamp);
+  q=m.streakDue||{};
+  s.methods.streakDue.enabled=fbBool(q.enabled,true);
+  s.methods.streakDue.minRuns=fbInt(q.minRuns,6,1,100);
+  s.methods.streakDue.laplace=fbNum(q.laplace,1.5,0,20);
+  s.methods.streakDue.fallbackBase=fbNum(q.fallbackBase,0.62,0.05,0.95);
+  s.methods.streakDue.fallbackPerStreak=fbNum(q.fallbackPerStreak,0.045,0,0.5);
+  s.methods.streakDue.fallbackClamp=fbClampPair(q.fallbackClamp,d.methods.streakDue.fallbackClamp);
+  s.methods.streakDue.clamp=fbClampPair(q.clamp,d.methods.streakDue.clamp);
+  q=m.momentum||{};
+  s.methods.momentum.enabled=fbBool(q.enabled,true);
+  s.methods.momentum.window=fbInt(q.window,60,5,1000);
+  s.methods.momentum.decay=fbNum(q.decay,0.94,0.5,0.999);
+  s.methods.momentum.strength=fbNum(q.strength,0.72,0,3);
+  s.methods.momentum.clamp=fbClampPair(q.clamp,d.methods.momentum.clamp);
+  q=(remote.backtest&&typeof remote.backtest==="object")?remote.backtest:{};
+  s.backtest.window=fbInt(q.window,50,5,500);
+  s.backtest.minHistory=fbInt(q.minHistory,40,0,500);
+  s.backtest.neutralBand=fbNum(q.neutralBand,0.03,0,0.4);
+  s.backtest.baseWeight=fbNum(q.baseWeight,0.30,0,5);
+  s.backtest.accuracySlope=fbNum(q.accuracySlope,3.0,0,20);
+  s.backtest.weightClamp=fbNumArray(q.weightClamp,d.backtest.weightClamp,0.01,10,2);
+  if(s.backtest.weightClamp.length<2||s.backtest.weightClamp[0]>=s.backtest.weightClamp[1])
+    s.backtest.weightClamp=d.backtest.weightClamp.slice();
+  q=(remote.agreement&&typeof remote.agreement==="object")?remote.agreement:{};
+  s.agreement.ensembleClamp=fbClampPair(q.ensembleClamp,d.agreement.ensembleClamp);
+  s.agreement.methodClamp=fbClampPair(q.methodClamp,d.agreement.methodClamp);
+  q=(remote.level&&typeof remote.level==="object")?remote.level:{};
+  s.level.gates=fbNumArray(q.gates,d.level.gates,40,90,4);
+  while(s.level.gates.length<4) s.level.gates.push(d.level.gates[s.level.gates.length]);
+  s.level.multipliers=fbNumArray(q.multipliers,d.level.multipliers,1,64,4);
+  while(s.level.multipliers.length<4) s.level.multipliers.push(d.level.multipliers[s.level.multipliers.length]);
+  s.level.cooldownPeriods=fbInt(q.cooldownPeriods,3,0,20);
+  var ad=(q.adaptive&&typeof q.adaptive==="object")?q.adaptive:{};
+  s.level.adaptive.minRecent=fbInt(ad.minRecent,6,1,50);
+  s.level.adaptive.winRateBelow=fbNum(ad.winRateBelow,0.4,0,1);
+  s.level.adaptive.gateBonus=fbNum(ad.gateBonus,2,0,20);
+  var dr=(q.dragon&&typeof q.dragon==="object")?q.dragon:{};
+  s.level.dragon.streakAtLeast=fbInt(dr.streakAtLeast,6,2,30);
+  s.level.dragon.gateBonus=fbNum(dr.gateBonus,3,0,20);
+  s.level.maxGate=fbNum(q.maxGate,66,50,95);
+  q=(remote.numbers&&typeof remote.numbers==="object")?remote.numbers:{};
+  s.numbers.top=fbInt(q.top,3,1,5);
+  s.numbers.freqWindow=fbInt(q.freqWindow,120,10,1000);
+  s.numbers.transitionDivisor=fbNum(q.transitionDivisor,6,1,100);
+  s.numbers.gapDivisor=fbNum(q.gapDivisor,28,1,200);
+  var nw=(q.weights&&typeof q.weights==="object")?q.weights:{};
+  s.numbers.weights.size=fbNum(nw.size,3.2,0,20);
+  s.numbers.weights.color=fbNum(nw.color,2.0,0,20);
+  s.numbers.weights.frequency=fbNum(nw.frequency,2.2,0,20);
+  s.numbers.weights.transition=fbNum(nw.transition,1.1,0,20);
+  s.numbers.weights.dueGap=fbNum(nw.dueGap,0.8,0,20);
+  q=(remote.templates&&typeof remote.templates==="object")?remote.templates:{};
+  s.templates.voiceBn=fbStr(q.voiceBn,d.templates.voiceBn,400);
+  s.templates.voiceEn=fbStr(q.voiceEn,d.templates.voiceEn,400);
+  s.templates.copyHeader=fbStr(q.copyHeader,d.templates.copyHeader,120);
+  s.templates.copyFooter=fbStr(q.copyFooter,d.templates.copyFooter,200);
+  s.templates.winToast=fbStr(q.winToast,d.templates.winToast,80);
+  return s;
+}
+function fbVersionCmp(a,b){
+  var pa=String(a||"0").split("."), pb=String(b||"0").split(".");
+  for(var i=0;i<Math.max(pa.length,pb.length);i++){
+    var x=parseInt(pa[i],10)||0, y=parseInt(pb[i],10)||0;
+    if(x!==y) return x>y?1:-1;
+  }
+  return 0;
+}
+function applyMuseSystem(sys,source){
+  SYS=sys;
+  LEVEL_GATES=SYS.level.gates.slice(0,4);
+  LEVEL_MULT=SYS.level.multipliers.slice(0,4);
+  fb.systemSource=source; /* "firebase" | "seeded" | "local" | "offline" */
+  renderFbStatus();
+}
+
+/* ---------- Firebase sync state (secondary: level/stats/history) ---------- */
+state.signalHistory = LS.get("signalHistory",{}); /* dur -> {issue:record} */
+if(!state.signalHistory||typeof state.signalHistory!=="object") state.signalHistory={};
+var fb = {
+  status:"syncing",            /* connected | syncing | offline */
+  systemSource:"loading",      /* loading | firebase | seeded | local | offline */
+  lastSync:LS.get("fbLastSync",null),
+  lastError:"", restored:false, ready:false, loading:false, flushing:false,
+  queue:Array.isArray(LS.get("fbQueue",[]))?LS.get("fbQueue",[]):[],
+  retryMs:4000, retryTimer:null, debounceTimer:null,
+  localUpdatedAtAtLoad:LS.get("fbLocalUpdatedAt",0)||0,
+  sessionPending:{}            /* dur -> issue created this session pre-load */
+};
+var fbDeviceId = LS.get("deviceId",null);
+if(!fbDeviceId||typeof fbDeviceId!=="string"){
+  fbDeviceId="dev_"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  LS.set("deviceId",fbDeviceId);
+}
+function fbSaveQueue(){ LS.set("fbQueue",fb.queue.map(function(it){
+  return {method:it.method,path:it.path,body:it.body,ts:it.ts}; })); }
+function fbSaveHistory(){ LS.set("signalHistory",state.signalHistory); }
+function fbTouchLocal(){ var t=Date.now(); LS.set("fbLocalUpdatedAt",t); return t; }
+function fbHistoryCount(){
+  var n=0; MODES.forEach(function(m){ n+=Object.keys(state.signalHistory[m]||{}).length; }); return n;
+}
+
+/* ---------- REST transport: timeout, exact errors, never blocks UI ---------- */
+function fbFetch(method,path,body){
+  return new Promise(function(resolve,reject){
+    var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var timedOut=false;
+    var timer=setTimeout(function(){ timedOut=true; if(ctl) ctl.abort();
+      reject(new Error("Firebase timeout 15s")); },15000);
+    var opts={method:method,mode:"cors",credentials:"omit",cache:"no-store"};
+    if(ctl) opts.signal=ctl.signal;
+    if(body!==undefined){ opts.headers={"Content-Type":"application/json"};
+      opts.body=JSON.stringify(body); }
+    fetch(FB_ROOT+"/"+path+".json",opts).then(function(res){
+      return res.text().then(function(text){ return {res:res,text:text}; });
+    }).then(function(r){
+      clearTimeout(timer);
+      var json=null;
+      if(r.text){ try{ json=JSON.parse(r.text); }catch(e){} }
+      if(!r.res.ok){
+        var detail=(json&&json.error)?String(json.error):(r.text||"").slice(0,120);
+        var err=new Error("HTTP "+r.res.status+(detail?": "+detail:"")
+          +((r.res.status===401||r.res.status===403)
+            ?" — Permission denied, Firebase rules চেক করুন":""));
+        err.status=r.res.status; throw err;
+      }
+      resolve(json);
+    }).catch(function(e){
+      clearTimeout(timer);
+      if(timedOut) return;
+      reject(e);
+    });
+  });
+}
+function fbSettle(p){ return p.then(function(v){ return {ok:true,value:v}; },
+  function(e){ return {ok:false,error:e}; }); }
+
+/* ---------- offline write queue (persisted, deduped, backoff) ---------- */
+function fbQueueWrite(method,path,body){
+  try{
+    var found=null;
+    for(var i=0;i<fb.queue.length;i++){
+      var it=fb.queue[i];
+      if(it.method===method&&it.path===path&&!it.sending){ found=it; break; }
+    }
+    if(found){ found.body=body; found.ts=Date.now(); }
+    else fb.queue.push({method:method,path:path,body:body,ts:Date.now()});
+    if(fb.queue.length>300) fb.queue=fb.queue.slice(-300);
+    fbSaveQueue();
+    if(fb.status==="connected") fb.status="syncing";
+    renderFbStatus();
+    fbScheduleFlush(500);
+  }catch(e){}
+}
+function fbScheduleFlush(delay){
+  if(!fb.ready) return; /* hold writes until initial load reconciles */
+  if(fb.debounceTimer) clearTimeout(fb.debounceTimer);
+  fb.debounceTimer=setTimeout(function(){ fb.debounceTimer=null; fbFlush(); },delay||0);
+}
+function fbFlush(){
+  if(fb.flushing||!fb.ready) return;
+  if(!fb.queue.length){
+    if(fb.status==="syncing") fb.status="connected";
+    renderFbStatus(); return;
+  }
+  fb.flushing=true; fb.status="syncing"; renderFbStatus();
+  var item=fb.queue[0]; item.sending=true;
+  fbFetch(item.method,item.path,item.body).then(function(){
+    fb.queue.shift(); fbSaveQueue();
+    fb.flushing=false; fb.retryMs=4000; fb.lastError="";
+    fb.lastSync=Date.now(); LS.set("fbLastSync",fb.lastSync);
+    fb.status=fb.queue.length?"syncing":"connected";
+    renderFbStatus();
+    if(fb.queue.length) fbFlush();
+  }).catch(function(e){
+    item.sending=false; fb.flushing=false;
+    fb.status="offline";
+    fb.lastError=(e&&e.message)?e.message:String(e);
+    renderFbStatus();
+    if(fb.retryTimer) clearTimeout(fb.retryTimer);
+    fb.retryTimer=setTimeout(function(){ fb.retryTimer=null; fbFlush(); },fb.retryMs);
+    fb.retryMs=Math.min(60000,fb.retryMs*2); /* 4s -> 8s -> ... -> 60s */
+  });
+}
+
+/* ---------- payloads ---------- */
+function fbSystemSummaryPayload(){
+  return { engine:"Muse AI", systemVersion:SYS.version,
+    systemUpdatedAt:SYS.updatedAt, systemPath:"arx_ai/muse_ai_system",
+    modes:MODES.slice(), levelGates:LEVEL_GATES.slice(),
+    levelMultipliers:LEVEL_MULT.slice(), cooldownPeriods:SYS.level.cooldownPeriods,
+    signalCapPerMode:FB_SIGNAL_CAP,
+    owner:SYS.owner.name, telegram:SYS.owner.telegram,
+    paths:{ system:"arx_ai/system", museAiSystem:"arx_ai/muse_ai_system",
+      deviceState:"arx_ai/devices/{deviceId}/state",
+      signals:"arx_ai/signals/{mode}/{issue}", latest:"arx_ai/latest/{mode}" },
+    note:"Design edit-এ firebaseConfig + arx_ai path একই রাখলেই Muse AI সিস্টেম ও ডেটা ফিরে আসবে। ডাটাবেসে executable কোড নেই।",
+    updatedAt:Date.now() };
+}
+function fbStatePayload(updatedAt){
+  var modes={};
+  MODES.forEach(function(m){
+    var ls=levelState(m), st=state.stats[m]||{pass:0,fail:0}, es=engineStatsOf(m);
+    modes[m]={ level:ls.lvl, cooldownUntil:ls.cooldownUntil||null,
+      pass:st.pass||0, fail:st.fail||0,
+      musePass:es.muse.pass, museFail:es.muse.fail,
+      issuedPass:es.final.pass, issuedFail:es.final.fail };
+  });
+  return fbClone({ deviceId:fbDeviceId, updatedAt:updatedAt,
+    systemVersion:SYS.version, systemUpdatedAt:SYS.updatedAt,
+    settings:{ voiceAnnounce:!!state.voiceAnnounce, sound:!!state.sound,
+      langMode:state.langMode },
+    modes:modes, level:state.level, stats:state.stats,
+    engineStats:state.engineStats, pending:state.pending,
+    settled:state.settled });
+}
+function fbSyncState(){
+  try{
+    var t=fbTouchLocal();
+    fbQueueWrite("PUT","devices/"+fbDeviceId+"/state",fbStatePayload(t));
+    fbQueueWrite("PUT","latestDevice",{deviceId:fbDeviceId,updatedAt:t});
+  }catch(e){}
+}
+function fbSignalRecord(sig,existing){
+  var rec=existing?fbClone(existing):{};
+  rec.issue=String(sig.issue); rec.mode=sig.dur;
+  rec.prediction=sig.size; rec.color=sig.color;
+  rec.numbers=(sig.numbers||[]).slice();
+  rec.agreement=Math.round(sig.agree*10)/10;
+  rec.colorAgreement=Math.round((sig.colorAgree||50)*10)/10;
+  rec.level=sig.level; rec.mult=sig.mult; rec.gate=sig.gate;
+  rec.skip=!!sig.skip; rec.skipReason=sig.skipReason||null;
+  rec.systemVersion=SYS.version;
+  if(!rec.createdAt) rec.createdAt=Date.now();
+  if(!rec.result) rec.result="PENDING";
+  rec.deviceId=fbDeviceId;
+  return rec;
+}
+function fbIssueCmp(a,b){ /* numeric-string issue compare */
+  a=String(a); b=String(b);
+  if(a.length!==b.length) return a.length-b.length;
+  return a<b?-1:(a>b?1:0);
+}
+function fbPruneHistory(dur,queueDeletes){
+  var box=state.signalHistory[dur]||{};
+  var keys=Object.keys(box).sort(fbIssueCmp);
+  while(keys.length>FB_SIGNAL_CAP){
+    var old=keys.shift();
+    delete box[old];
+    if(queueDeletes) fbQueueWrite("DELETE","signals/"+dur+"/"+old);
+  }
+  state.signalHistory[dur]=box;
+}
+function fbOnNewSignal(sig,ensureOnly){
+  try{
+    if(!sig||sig.manual) return;
+    fb.sessionPending[sig.dur]=String(sig.issue);
+    if(!state.signalHistory[sig.dur]) state.signalHistory[sig.dur]={};
+    var existing=state.signalHistory[sig.dur][sig.issue];
+    if(existing&&ensureOnly) return; /* locked record already stored */
+    if(existing&&existing.result&&existing.result!=="PENDING") return;
+    var rec=fbSignalRecord(sig,existing);
+    state.signalHistory[sig.dur][sig.issue]=rec;
+    fbPruneHistory(sig.dur,true);
+    fbSaveHistory();
+    fbQueueWrite("PUT","signals/"+sig.dur+"/"+sig.issue,rec);
+    fbQueueWrite("PUT","latest/"+sig.dur,rec);
+    fbSyncState();
+  }catch(e){}
+}
+function fbOnSettle(dur,pend,found,won,actual){
+  try{
+    if(fb.sessionPending[dur]===String(pend.issue)) delete fb.sessionPending[dur];
+    if(!state.signalHistory[dur]) state.signalHistory[dur]={};
+    var existing=state.signalHistory[dur][pend.issue];
+    var rec=existing?fbClone(existing):{
+      issue:String(pend.issue), mode:dur, prediction:pend.size,
+      color:pend.color||null, numbers:pend.numbers||[],
+      agreement:pend.agree?Math.round(pend.agree*10)/10:null,
+      level:pend.level||1, mult:pend.mult||1, gate:pend.gate||null,
+      skip:!!pend.skip, skipReason:pend.skipReason||null,
+      systemVersion:SYS.version, createdAt:Date.now(), deviceId:fbDeviceId };
+    rec.result=pend.skip?(won?"SKIP-WIN":"SKIP-LOSS"):(won?"WIN":"LOSS");
+    rec.verdictWon=!!won;
+    rec.actualNum=found.num; rec.actualSize=actual;
+    rec.settledAt=Date.now();
+    state.signalHistory[dur][pend.issue]=rec;
+    fbPruneHistory(dur,true);
+    fbSaveHistory();
+    fbQueueWrite("PUT","signals/"+dur+"/"+pend.issue,rec);
+    fbSyncState();
+  }catch(e){}
+}
+
+/* ---------- merge / restore ---------- */
+function fbMergeRemoteSignals(remote){
+  if(!remote||typeof remote!=="object") return 0;
+  var merged=0;
+  MODES.forEach(function(m){
+    var box=remote[m];
+    if(!box||typeof box!=="object") return;
+    if(!state.signalHistory[m]) state.signalHistory[m]={};
+    Object.keys(box).forEach(function(issue){
+      var r=box[issue];
+      if(!r||typeof r!=="object"||!r.prediction) return;
+      var local=state.signalHistory[m][issue];
+      if(!local){ state.signalHistory[m][issue]=r; merged++; return; }
+      var rSettled=r.result&&r.result!=="PENDING";
+      var lSettled=local.result&&local.result!=="PENDING";
+      if(rSettled&&!lSettled){ state.signalHistory[m][issue]=r; merged++; }
+      else if(!rSettled&&!lSettled&&(r.createdAt||0)<(local.createdAt||Infinity)){
+        state.signalHistory[m][issue]=r; merged++; /* first locked verdict wins */
+      }
+    });
+    fbPruneHistory(m,true);
+  });
+  fbSaveHistory();
+  return merged;
+}
+function fbSanitizeCountMap(src,keys){
+  var out={};
+  MODES.forEach(function(m){
+    var v=(src&&typeof src==="object")?src[m]:null;
+    if(!v||typeof v!=="object") return;
+    out[m]={};
+    keys.forEach(function(k){ out[m][k]=fbInt(v[k],0,0,1000000); });
+  });
+  return out;
+}
+function fbApplyRemoteState(remote){
+  if(!remote||typeof remote!=="object") return false;
+  if(remote.level&&typeof remote.level==="object"){
+    MODES.forEach(function(m){
+      var v=remote.level[m];
+      if(v&&typeof v==="object") state.level[m]={
+        lvl:fbInt(v.lvl,1,1,4),
+        cooldownUntil:v.cooldownUntil?String(v.cooldownUntil):null,
+        cooldownLeft:fbInt(v.cooldownLeft,0,0,20),
+        recent:Array.isArray(v.recent)?v.recent.slice(-10).map(function(x){return x?1:0;}):[] };
+    });
+    saveLevel();
+  }
+  var stats=fbSanitizeCountMap(remote.stats,["pass","fail"]);
+  if(Object.keys(stats).length){ state.stats=stats; LS.set("stats",state.stats); }
+  if(remote.engineStats&&typeof remote.engineStats==="object"){
+    MODES.forEach(function(m){
+      var v=remote.engineStats[m];
+      if(!v||typeof v!=="object") return;
+      var es=engineStatsOf(m);
+      ["arx","muse","final"].forEach(function(k){
+        if(v[k]&&typeof v[k]==="object"){
+          es[k].pass=fbInt(v[k].pass,0,0,1000000);
+          es[k].fail=fbInt(v[k].fail,0,0,1000000);
+        }
+      });
+    });
+    saveEngineStats();
+  }
+  if(remote.pending&&typeof remote.pending==="object"){
+    var pend={};
+    MODES.forEach(function(m){
+      var v=remote.pending[m];
+      if(v&&typeof v==="object"&&v.issue&&v.size) pend[m]=v;
+    });
+    state.pending=pend; LS.set("pending",state.pending);
+    /* history record must match the restored locked verdict */
+    MODES.forEach(function(m){
+      var p=state.pending[m]; if(!p) return;
+      if(!state.signalHistory[m]) state.signalHistory[m]={};
+      var ex=state.signalHistory[m][p.issue];
+      if(!ex||!ex.result||ex.result==="PENDING"){
+        state.signalHistory[m][p.issue]=fbSignalRecord({
+          dur:m,issue:p.issue,size:p.size,color:p.color||"GREEN",
+          numbers:p.numbers||[],agree:p.agree||55,colorAgree:p.colorAgree||50,
+          level:p.level||1,mult:p.mult||1,gate:p.gate||54,
+          skip:!!p.skip,skipReason:p.skipReason||null },ex);
+      }
+    });
+    fbSaveHistory();
+  }
+  if(remote.settled&&typeof remote.settled==="object"){
+    var settled={};
+    MODES.forEach(function(m){
+      if(Array.isArray(remote.settled[m]))
+        settled[m]=remote.settled[m].slice(-300).map(String);
+    });
+    state.settled=settled; LS.set("settled",state.settled);
+  }
+  if(remote.settings&&typeof remote.settings==="object"){
+    if(typeof remote.settings.voiceAnnounce==="boolean"){
+      state.voiceAnnounce=remote.settings.voiceAnnounce;
+      LS.set("voiceAnnounce",state.voiceAnnounce); renderVoiceToggle();
+    }
+    if(typeof remote.settings.sound==="boolean"){
+      state.sound=remote.settings.sound;
+      var sb=$("soundBtn"); if(sb) sb.textContent=state.sound?"🔊":"🔇";
+    }
+    if(["bn","en","auto"].indexOf(remote.settings.langMode)>=0){
+      state.langMode=remote.settings.langMode;
+      document.querySelectorAll("#langToggle button").forEach(function(b){
+        b.classList.toggle("active",b.getAttribute("data-lang")===state.langMode);
+      });
+      var ci=$("chatInput");
+      if(ci) ci.placeholder=state.langMode==="en"?"Ask a question…":"প্রশ্ন লিখুন…";
+    }
+  }
+  if(remote.updatedAt) LS.set("fbLocalUpdatedAt",remote.updatedAt);
+  state.signalByDur={}; state.signal=null;
+  fb.restored=true;
+  return true;
+}
+function fbSeedPendingFromLatest(latest){
+  if(!latest||typeof latest!=="object") return;
+  MODES.forEach(function(m){
+    var r=latest[m];
+    if(!r||typeof r!=="object"||!r.issue||!r.prediction) return;
+    if(!state.signalHistory[m]) state.signalHistory[m]={};
+    if(!state.signalHistory[m][r.issue]){
+      state.signalHistory[m][r.issue]=r; fbSaveHistory();
+    }
+    if(state.pending[m]) return;
+    if((state.settled[m]||[]).indexOf(String(r.issue))>=0) return;
+    if(currentIssueKeyFor(m)!==String(r.issue)) return;
+    state.pending[m]={ issue:String(r.issue), size:r.prediction,
+      skip:!!r.skip, skipReason:r.skipReason||null,
+      level:r.level||1, mult:r.mult||1, gate:r.gate||54,
+      cooldown:r.skipReason==="cooldown",
+      agree:r.agreement||55, color:r.color||"GREEN",
+      colorAgree:r.colorAgreement||50,
+      pBig:r.prediction==="BIG"?0.55:0.45, pGreen:r.color==="GREEN"?0.55:0.45,
+      numbers:r.numbers||[], votes:[], seq:null, windows:[], confirm:0,
+      dataLen:hist(m).length };
+    LS.set("pending",state.pending);
+    delete state.signalByDur[m];
+  });
+}
+
+/* ---------- initial load: system FIRST, parallel, never blocking ---------- */
+function fbLoadInitial(){
+  if(fb.loading) return Promise.resolve();
+  fb.loading=true; fb.status="syncing"; renderFbStatus();
+  var localAt=fb.localUpdatedAtAtLoad;
+  var gets={
+    system:fbSettle(fbFetch("GET","muse_ai_system")),
+    ownState:fbSettle(fbFetch("GET","devices/"+fbDeviceId+"/state")),
+    latestDevice:fbSettle(fbFetch("GET","latestDevice")),
+    latest:fbSettle(fbFetch("GET","latest")),
+    signals:fbSettle(fbFetch("GET","signals"))
+  };
+  var keys=Object.keys(gets);
+  return Promise.all(keys.map(function(k){ return gets[k]; })).then(function(results){
+    var r={}; keys.forEach(function(k,i){ r[k]=results[i]; });
+    var anyOk=keys.some(function(k){ return r[k].ok; });
+    var firstErr=null;
+    keys.forEach(function(k){ if(!r[k].ok&&!firstErr) firstErr=r[k].error; });
+
+    /* 1) Muse AI system: Firebase newer wins; empty -> seed; offline -> default */
+    var systemApplied=false;
+    if(r.system.ok){
+      var remoteSys=r.system.value;
+      if(!remoteSys){
+        SYS.updatedAt=Date.now();
+        applyMuseSystem(SYS,"seeded");
+        fbQueueWrite("PUT","muse_ai_system",fbClone(SYS));
+      }else{
+        var clean=sanitizeMuseSystem(remoteSys);
+        var remoteNewer=clean.updatedAt>DEFAULT_MUSE_SYSTEM.updatedAt
+          || fbVersionCmp(clean.version,DEFAULT_MUSE_SYSTEM.version)>0;
+        if(remoteNewer){ applyMuseSystem(clean,"firebase"); systemApplied=true; }
+        else{
+          applyMuseSystem(fbClone(DEFAULT_MUSE_SYSTEM),"local");
+          fbQueueWrite("PUT","muse_ai_system",fbClone(SYS)); /* upgrade DB copy */
+        }
+      }
+    }else{
+      applyMuseSystem(fbClone(DEFAULT_MUSE_SYSTEM),"offline");
+    }
+
+    /* 2) signal history merge (deduped by mode+issue) */
+    var remoteSignals=r.signals.ok?r.signals.value:null;
+    if(remoteSignals) fbMergeRemoteSignals(remoteSignals);
+
+    /* 3) device state: own, or latest device if this file/device is new */
+    var remoteState=(r.ownState.ok&&r.ownState.value)?r.ownState.value:null;
+    var pointer=(r.latestDevice.ok&&r.latestDevice.value)?r.latestDevice.value:null;
+    var needOther=pointer&&pointer.deviceId&&pointer.deviceId!==fbDeviceId
+      &&(pointer.updatedAt||0)>(remoteState?(remoteState.updatedAt||0):0);
+    var statePromise=needOther
+      ? fbSettle(fbFetch("GET","devices/"+pointer.deviceId+"/state"))
+          .then(function(x){ return (x.ok&&x.value)?x.value:remoteState; })
+      : Promise.resolve(remoteState);
+    return statePromise.then(function(finalState){
+      var restored=false;
+      if(finalState&&(finalState.updatedAt||0)>localAt){
+        /* remote newer: drop queued writes it supersedes */
+        fb.queue=fb.queue.filter(function(it){
+          if(it.path.indexOf("devices/")===0||it.path==="latestDevice"
+             ||it.path.indexOf("latest/")===0) return false;
+          var mm=it.path.match(/^signals\/([^/]+)\/(.+)$/);
+          if(mm&&remoteSignals&&remoteSignals[mm[1]]
+             &&remoteSignals[mm[1]][mm[2]]) return false;
+          return true;
+        });
+        fbSaveQueue();
+        restored=fbApplyRemoteState(finalState);
+        fb.sessionPending={}; /* restored locked verdicts win */
+      }
+      if(r.latest.ok) fbSeedPendingFromLatest(r.latest.value);
+
+      /* 4) predictions must run on the loaded system: recompute any
+            signal created this session with default params */
+      if(systemApplied&&!restored){
+        MODES.forEach(function(m){
+          var issue=fb.sessionPending[m];
+          if(issue&&state.pending[m]&&String(state.pending[m].issue)===issue
+             &&(state.settled[m]||[]).indexOf(issue)<0){
+            delete state.pending[m]; LS.set("pending",state.pending);
+            delete state.signalByDur[m];
+            delete fb.sessionPending[m];
+          }
+        });
+      }
+      MODES.forEach(function(m){ if(hist(m).length){ settleMode(m); computeSignalFor(m); } });
+      renderAll(false);
+
+      fb.loading=false; fb.ready=true;
+      fbQueueWrite("PUT","system",fbSystemSummaryPayload());
+      if(restored||!localAt) fbSyncState(); /* claim this device / first run */
+      if(anyOk){ fb.lastError=""; fb.status=fb.queue.length?"syncing":"connected";
+        fb.lastSync=Date.now(); LS.set("fbLastSync",fb.lastSync); }
+      else{ fb.status="offline";
+        fb.lastError=firstErr?((firstErr.message)||String(firstErr)):"Firebase পাওয়া যাচ্ছে না"; }
+      renderFbStatus();
+      fbFlush();
+    });
+  }).catch(function(e){
+    fb.loading=false; fb.ready=true; fb.status="offline";
+    fb.lastError=(e&&e.message)?e.message:String(e);
+    if(fb.systemSource==="loading") applyMuseSystem(fbClone(DEFAULT_MUSE_SYSTEM),"offline");
+    renderFbStatus(); fbFlush(); /* queued writes retry with backoff */
+  });
+}
+function fbSaveSystemToFirebase(){
+  try{
+    SYS.updatedAt=Date.now();
+    fbQueueWrite("PUT","muse_ai_system",fbClone(SYS));
+    fbQueueWrite("PUT","system",fbSystemSummaryPayload());
+    fb.systemSource="firebase";
+    renderFbStatus();
+    fbScheduleFlush(0);
+    showToast("🧠 Muse AI সিস্টেম Firebase-এ সেভ হচ্ছে…","info");
+  }catch(e){}
+}
+function renderFbStatus(){
+  var el=$("fbStatus"), detail=$("fbDetail"), sysEl=$("fbSystemStatus");
+  if(sysEl){
+    var src=fb.systemSource;
+    sysEl.textContent="🧠 Muse AI System: v"+SYS.version+" · "+(
+      src==="firebase"?"Firebase থেকে লোড হয়েছে ✅":
+      src==="seeded"?"Firebase-এ সিড করা হয়েছে (প্রথমবার) ✅":
+      src==="local"?"লোকাল ডিফল্ট (Firebase-এর চেয়ে নতুন)":
+      src==="offline"?"লোকাল ডিফল্ট (Firebase অফলাইন)":
+      "Firebase থেকে লোড হচ্ছে…");
+  }
+  if(!el||!detail) return;
+  el.textContent=fb.status==="connected"?"🟢 Firebase Connected"
+    :fb.status==="syncing"?"🟡 Firebase Syncing…":"🔴 Firebase Offline";
+  var parts=[];
+  parts.push("সিগন্যাল হিস্ট্রি: <b>"+fbHistoryCount()+"টি</b> (মোডপ্রতি শেষ "+FB_SIGNAL_CAP+"টি)");
+  if(fb.queue.length) parts.push("অপেক্ষমাণ সিঙ্ক: <b>"+fb.queue.length+"টি</b>");
+  if(fb.lastSync) parts.push("শেষ সিঙ্ক: <b>"+fmtTime(new Date(fb.lastSync))+"</b>");
+  if(fb.restored) parts.push("✅ Firebase থেকে Level/স্ট্যাটস রিস্টোর হয়েছে");
+  parts.push("Device: "+escHtml(fbDeviceId.slice(0,14))+"…");
+  if(fb.lastError) parts.push("এরর: "+escHtml(fb.lastError));
+  var html=parts.join(" · ");
+  if(detail.innerHTML!==html) detail.innerHTML=html;
+}
+function fbInit(){
+  renderFbStatus();
+  window.addEventListener("online",function(){ fbScheduleFlush(0); });
+  fbLoadInitial(); /* parallel with API preload; signals never wait on it */
+}
+
+/* ---------- environment: Muse preview cannot fetch external APIs ---------- */
+var ENV = (function(){
+  var proto = location.protocol || "";
+  var host = location.hostname || "";
+  var inFrame = false;
+  try{ inFrame = (window.self !== window.top); }catch(e){ inFrame = true; }
+  var isMuse = /(^|\.)muse\.ai$/i.test(host);
+  return {
+    protocol: proto, host: host,
+    origin: proto+"//"+(host||"local-file"), /* diagnostic label only, never shared/copied */
+    inFrame: inFrame, isMuse: isMuse,
+    isFile: proto==="file:",
+    isPreview: isMuse || inFrame
+  };
+})();
+function envLabel(){
+  if(ENV.isFile) return "Chrome ফাইল মোড (file:)";
+  if(ENV.isMuse) return "Muse প্রিভিউ ("+ENV.host+")";
+  if(ENV.inFrame) return "iframe প্রিভিউ ("+(ENV.host||ENV.protocol)+")";
+  return "ব্রাউজার ("+(ENV.host||ENV.protocol)+")";
+}
+function ageLabel(ts){
+  if(!ts) return "";
+  var sec=Math.max(0,Math.round((Date.now()-ts)/1000));
+  if(sec<60) return sec+" সেকেন্ড আগে";
+  if(sec<3600) return Math.round(sec/60)+" মিনিট আগে";
+  if(sec<86400) return Math.round(sec/3600)+" ঘণ্টা আগে";
+  return Math.round(sec/86400)+" দিন আগে";
+}
+
+function $(id){ return document.getElementById(id); }
+function clamp(x,a,b){ return Math.max(a,Math.min(b,x)); }
+function isBig(n){ return n>=5; }
+function isGreenSide(n){ return n%2===1; } /* odd = green side; 0 red/violet, 5 green/violet */
+function ballClass(n){ return n===0?"rv":(n===5?"gv":(n%2===1?"g":"r")); }
+function shortIssue(issue){ var s=String(issue); return s.length>6 ? "…"+s.slice(-6) : s; }
+function nextIssue(issue){ try{ return (BigInt(String(issue))+1n).toString(); }catch(e){ return String(issue)+"+1"; } }
+function fmtTime(d){ return d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
+
+/* ---------- history helpers ---------- */
+function hist(dur){ return state.history[dur]||[]; }
+function numsChrono(dur){ /* oldest -> newest */
+  if(state.manual.active && dur===state.dur) return state.manual.nums.slice();
+  return hist(dur).slice().reverse().map(function(r){ return r.num; });
+}
+function loadCache(dur){
+  var raw = LS.get("hist_"+dur, []);
+  if(Array.isArray(raw) && raw.length){
+    state.history[dur] = raw.filter(function(r){ return r && r[0] && r[1]>=0 && r[1]<=9; })
+      .map(function(r){ return {issue:String(r[0]), num:parseInt(r[1],10)}; });
+    sortDesc(state.history[dur]);
+    var meta = LS.get("histmeta_"+dur, null);
+    if(meta && meta.at) connOf(dur).cachedAt = meta.at;
+    return state.history[dur].length>0;
+  }
+  return false;
+}
+function saveCache(dur){
+  LS.set("hist_"+dur, hist(dur).slice(0,650).map(function(r){ return [r.issue,r.num]; }));
+  LS.set("histmeta_"+dur, {at:Date.now(), lastIssue:hist(dur).length?hist(dur)[0].issue:null, count:hist(dur).length});
+}
+function sortDesc(list){
+  list.sort(function(a,b){
+    try{ var x=BigInt(a.issue), y=BigInt(b.issue); return x<y?1:(x>y?-1:0); }
+    catch(e){ return String(b.issue).localeCompare(String(a.issue)); }
+  });
+}
+function mergeHistory(dur, apiList){
+  if(!state.history[dur]) state.history[dur]=[];
+  var seen={}, added=0;
+  state.history[dur].forEach(function(r){ seen[r.issue]=1; });
+  (apiList||[]).forEach(function(item){
+    var issue = String(item.issueNumber!==undefined?item.issueNumber:(item.issue||""));
+    var num = parseInt(item.number!==undefined?item.number:item.num,10);
+    if(issue && !isNaN(num) && num>=0 && num<=9 && !seen[issue]){
+      seen[issue]=1; state.history[dur].push({issue:issue,num:num}); added++;
+    }
+  });
+  if(added>0){ sortDesc(state.history[dur]); state.history[dur]=state.history[dur].slice(0,700); }
+  return added;
+}
+
+/* ---------- fetch: Direct first (fast path), proxies only as fallback ----------
+   API: https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json
+        https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json
+   (3M/5M follow the same pattern.) Query params are pageNo/pageSize.
+   The API answers fine from a phone browser (code 0) but returns 403 to
+   server IPs, so server-side proxies mostly fail too — Direct from the
+   user's own browser is the real path and is always tried first.
+   corsproxy.io was removed: it now requires an API key (HTTP 401).
+   Response content-type is application/octet-stream, so read text()
+   and JSON.parse it. Plain GET, no custom headers (no CORS preflight).
+   Progressive loading: page 1 (pageSize=10) success = Online + signal
+   immediately; deeper history (toward 520+) loads in the background and
+   a later page failing never flips the app back to Offline. */
+var PATHS = [
+  {name:"Direct",     timeout:15000, wrap:function(u){ return u; }},
+  {name:"AllOrigins", timeout:8000,  wrap:function(u){ return "https://api.allorigins.win/raw?url="+encodeURIComponent(u); }},
+  {name:"CodeTabs",   timeout:8000,  wrap:function(u){ return "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u); }}
+];
+function pathByName(name){
+  for(var i=0;i<PATHS.length;i++) if(PATHS[i].name===name) return PATHS[i];
+  return PATHS[0];
+}
+function apiUrl(dur,pageNo,pageSize,withTs){
+  return "https://draw.ar-lottery01.com/WinGo/WinGo_"+dur+"/GetHistoryIssuePage.json?pageNo="+pageNo+"&pageSize="+pageSize+(withTs===false?"":"&ts="+Date.now());
+}
+function setPathStatus(dur,name,status,detail){
+  connOf(dur).paths[name]={status:status,detail:detail||"",at:new Date()};
+  if(dur===state.dur) renderPathList();
+}
+function fetchWithTimeout(url, ms){
+  return new Promise(function(resolve,reject){
+    var ctl = (typeof AbortController!=="undefined") ? new AbortController() : null;
+    var timedOut=false;
+    var timer = setTimeout(function(){ timedOut=true; if(ctl) ctl.abort(); reject(new Error("timeout "+Math.round(ms/1000)+"s")); }, ms);
+    var opts = {method:"GET", mode:"cors", credentials:"omit", cache:"no-store"};
+    if(ctl) opts.signal = ctl.signal;
+    fetch(url, opts).then(function(res){
+      clearTimeout(timer); resolve(res);
+    }).catch(function(e){
+      clearTimeout(timer);
+      if(timedOut) return; /* already rejected with timeout */
+      reject(e);
+    });
+  });
+}
+function extractList(json){
+  if(!json) return null;
+  if(typeof json==="string"){ try{ return extractList(JSON.parse(json)); }catch(e){ return null; } }
+  if(Array.isArray(json)) return json;
+  if(json.data && Array.isArray(json.data.list)) return json.data.list;
+  if(Array.isArray(json.data)) return json.data;
+  if(Array.isArray(json.list)) return json.list;
+  if(typeof json.contents==="string") return extractList(json.contents); /* allorigins /get wrapper */
+  return null;
+}
+function validDrawCount(list){
+  var c=0;
+  (list||[]).forEach(function(item){
+    if(!item) return;
+    var issue=item.issueNumber!==undefined?item.issueNumber:item.issue;
+    var num=parseInt(item.number!==undefined?item.number:item.num,10);
+    if(issue!==undefined && String(issue).length && !isNaN(num) && num>=0 && num<=9) c++;
+  });
+  return c;
+}
+/* One HTTP attempt. Resolves {list,pathName,url} or rejects with exact error. */
+function attemptUrl(dur,path,url,label,quiet){
+  if(!quiet) setPathStatus(dur,path.name,"try","চেষ্টা চলছে… ("+label+")");
+  return fetchWithTimeout(path.wrap(url), path.timeout).then(function(res){
+    return res.text().then(function(text){ return {res:res,text:text}; });
+  }).then(function(r){
+    if(!r.res.ok) throw new Error("HTTP "+r.res.status);
+    var json;
+    try{ json=JSON.parse(r.text); }
+    catch(e){ throw new Error("JSON parse হয়নি ("+r.text.slice(0,60)+"…)"); }
+    var list=extractList(json);
+    if(!list) throw new Error("রেসপন্সে data.list নেই");
+    if(!list.length) throw new Error("empty list ("+label+")");
+    if(!validDrawCount(list)) throw new Error("valid draw নেই ("+label+")");
+    rememberedPath=path.name; LS.set("path",path.name);
+    connOf(dur).path=path.name;
+    setPathStatus(dur,path.name,"ok","✅ HTTP 200 · "+list.length+"টি ড্র ("+label+")");
+    return {list:list, pathName:path.name};
+  }).catch(function(e){
+    var msg=(e && e.message)?e.message:String(e);
+    if(msg.indexOf("abort")>=0 || msg.indexOf("AbortError")>=0) msg="timeout";
+    if(!quiet) setPathStatus(dur,path.name,"bad","❌ "+msg+" ("+label+")");
+    var err=new Error(path.name+": "+msg); err.pathName=path.name;
+    throw err;
+  });
+}
+/* fetchPage modes:
+   "full"  — Direct variants in order, then AllOrigins, then CodeTabs.
+             Page 1 variants: (a) pageSize=10&ts (b) pageSize=10 no ts
+             (c) pageSize=60&ts. Other pages: ts, then no-ts.
+   "quick" — only the path that last worked, variant (a). Periodic sync.
+   "deep"  — only the working path, quiet failures. Background history.
+   Resolves the list, or null when every attempt failed (errors kept). */
+var pageSizeByDur={}; /* accepted deep pageSize per duration: 60, else 10 */
+function fetchPage(dur,pageNo,pageSize,mode){
+  mode=mode||"full";
+  var errors=[];
+  var steps=[];
+  if(mode==="full"){
+    var direct=PATHS[0];
+    steps.push({path:direct,url:apiUrl(dur,pageNo,pageSize,true),label:"pageNo="+pageNo+", pageSize="+pageSize});
+    steps.push({path:direct,url:apiUrl(dur,pageNo,pageSize,false),label:"pageNo="+pageNo+", pageSize="+pageSize+", no-ts"});
+    if(pageNo===1 && pageSize===10)
+      steps.push({path:direct,url:apiUrl(dur,1,60,true),label:"pageNo=1, pageSize=60",size60:true});
+    var base=apiUrl(dur,pageNo,pageSize,true);
+    steps.push({path:PATHS[1],url:base,label:"pageNo="+pageNo+", pageSize="+pageSize});
+    steps.push({path:PATHS[2],url:base,label:"pageNo="+pageNo+", pageSize="+pageSize});
+  }else{
+    var cp=connOf(dur).path;
+    var p=pathByName(cp!=="—"?cp:(rememberedPath||"Direct"));
+    steps.push({path:p,url:apiUrl(dur,pageNo,pageSize,true),label:"pageNo="+pageNo+", pageSize="+pageSize});
+  }
+  var idx=0;
+  function attempt(){
+    if(idx>=steps.length){
+      if(mode==="full") connOf(dur).lastError=errors.join(" · ");
+      return Promise.resolve(null);
+    }
+    var s=steps[idx++];
+    return attemptUrl(dur,s.path,s.url,s.label,mode==="deep").then(function(r){
+      if(s.size60 || r.list.length>10) pageSizeByDur[dur]=60;
+      return r.list;
+    }).catch(function(e){
+      errors.push(e.message);
+      return attempt();
+    });
+  }
+  return attempt();
+}
+/* Background deepening toward 520+ per mode, staggered through one queue
+   (current mode first, then the rest) so the phone CPU/network is never
+   hit by four deep loads at once. Deep failures never flip a mode
+   offline: once page 1 succeeded it stays Online with its draws. */
+var deepState={}; /* dur -> {running,done,queued} */
+var deepQueue=[];
+function queueDeep(dur,front){
+  var ds=deepState[dur]||(deepState[dur]={running:false,done:false,queued:false});
+  if(ds.done || ds.running || state.manual.active) return;
+  if(hist(dur).length>=520){ ds.done=true; return; }
+  if(!ds.queued){ ds.queued=true; if(front) deepQueue.unshift(dur); else deepQueue.push(dur); }
+  else if(front){ /* move to front: user just switched to this mode */
+    deepQueue=deepQueue.filter(function(m){ return m!==dur; });
+    deepQueue.unshift(dur);
+  }
+  pumpDeep();
+}
+function pumpDeep(){
+  for(var m in deepState) if(deepState[m].running) return; /* one at a time */
+  var dur=deepQueue.shift();
+  if(!dur) return;
+  var ds=deepState[dur]; ds.queued=false;
+  deepLoad(dur).then(function(){ pumpDeep(); },function(){ pumpDeep(); });
+}
+function deepLoad(dur){
+  var ds=deepState[dur]||(deepState[dur]={running:false,done:false,queued:false});
+  if(ds.running || ds.done || state.manual.active) return Promise.resolve();
+  if(hist(dur).length>=520){ ds.done=true; return Promise.resolve(); }
+  ds.running=true;
+  var size=pageSizeByDur[dur]||60;
+  var pageNo=Math.max(1,Math.floor(hist(dur).length/size));
+  var pages=0, triedSmall=false;
+  function finish(done){
+    ds.running=false;
+    if(done || hist(dur).length>=520) ds.done=true;
+    renderTabCounts();
+    if(dur===state.dur && !state.manual.active) renderAll(false); /* one full render, not per page */
+  }
+  function step(){
+    if(state.manual.active || hist(dur).length>=520 || pages>=(size===60?16:60)){
+      finish(false);
+      return Promise.resolve();
+    }
+    pages++;
+    return fetchPage(dur,pageNo,size,"deep").then(function(list){
+      if(!list){
+        if(size===60 && !triedSmall){
+          /* pageSize=60 not accepted for deep pages: continue at 10 */
+          triedSmall=true; size=10; pageSizeByDur[dur]=10;
+          pageNo=Math.floor(hist(dur).length/10)+1;
+          return step();
+        }
+        finish(false); /* keep Online + loaded draws; retry next sync */
+        return;
+      }
+      var added=mergeHistory(dur,list);
+      saveCache(dur);
+      renderTabCounts();
+      if(dur===state.dur) renderConn(); /* badge/count only while deep-loading */
+      if(list.length<size){
+        if(size===60 && list.length<=10 && !triedSmall && hist(dur).length<520){
+          /* server caps pageSize at 10: keep paging at 10 instead of stopping */
+          triedSmall=true; size=10; pageSizeByDur[dur]=10;
+          pageNo=Math.floor(hist(dur).length/10)+1;
+          return step();
+        }
+        finish(true); return; /* genuine last page */
+      }
+      pageNo++;
+      if(added===0 && pageNo*size>hist(dur).length+size){ finish(true); return; }
+      return step();
+    });
+  }
+  return step();
+}
+/* Auto-retry while the CURRENT mode is offline: every 5s, direct-first.
+   Other modes retry on their lighter rotation (see intervals below). */
+var retryTimer=null;
+function clearRetry(){ if(retryTimer){ clearTimeout(retryTimer); retryTimer=null; } }
+function scheduleRetry(){
+  if(retryTimer || state.manual.active || state.conn.ok) return;
+  retryTimer=setTimeout(function(){
+    retryTimer=null;
+    if(!state.manual.active && !state.conn.ok) syncNow(true);
+  },5000);
+}
+/* Sync ONE mode (page 1). Every mode keeps its own conn/cache/level/
+   settle state, so background modes settle + queue their next signal
+   even while another tab is open. Resolves when this sync finishes. */
+var syncPromise={};
+function syncMode(dur,deep){
+  var conn=connOf(dur);
+  if(state.manual.active) return Promise.resolve();
+  if(conn.loading && syncPromise[dur]) return syncPromise[dur];
+  conn.loading=true; conn.attempts++;
+  if(dur===state.dur) renderConn();
+  renderTabCounts();
+  var mode=(conn.ok && conn.failStreak<2)?"quick":"full";
+  var pr=fetchPage(dur,1,10,mode).then(function(list){
+    conn.loading=false;
+    if(list){
+      mergeHistory(dur,list); saveCache(dur);
+      /* Progressive: Online + signal NOW, deep history in background */
+      conn.ok=true; conn.cached=false; conn.cachedAt=null;
+      conn.lastSync=new Date(); conn.lastError="";
+      conn.failStreak=0;
+      if(dur===state.dur){ state.offlineAnnounced=false; clearRetry(); }
+      onModeData(dur);
+      if(deep && hist(dur).length<520) queueDeep(dur,dur===state.dur);
+    }else{
+      conn.failStreak++;
+      var lastSyncAge=conn.lastSync?(Date.now()-conn.lastSync.getTime()):Infinity;
+      if(hist(dur).length && lastSyncAge<60000){
+        /* Transient failure right after a success: stay Online with the
+           loaded draws, the next sync will recover. */
+        conn.ok=true;
+        if(conn.failStreak>=2) conn.lastError="সিঙ্ক ব্যর্থ হচ্ছে — আবার চেষ্টা চলছে";
+        if(dur===state.dur) renderAll(false);
+      }else{
+        conn.ok=false;
+        conn.cached=hist(dur).length>0;
+        if(dur===state.dur){
+          onNewData();
+          if(!state.offlineAnnounced){
+            state.offlineAnnounced=true;
+            say(ENV.isPreview
+              ? "⚠️ এটা Muse প্রিভিউ — এখানে লাইভ ডাটা আসবে না। HTML ফাইলটা ডাউনলোড করে Chrome-এ খুলুন। শেষ এরর: "+(conn.lastError||"অজানা")+"।"
+              : "⚠️ API-তে কানেক্ট করা যাচ্ছে না — Direct ও proxy পাথ ব্যর্থ হয়েছে। শেষ এরর: "+(conn.lastError||"অজানা")+"। প্রতি ৫ সেকেন্ডে অটো আবার চেষ্টা হচ্ছে। Connection প্যানেলে প্রতিটি পাথের স্ট্যাটাস দেখুন, অথবা Manual মোডে শেষের ২০+ নম্বর দিয়ে এখনই সিগন্যাল নিন।","bn",false);
+          }
+          scheduleRetry();
+        }
+      }
+    }
+    renderTabCounts();
+    if(dur===state.dur) renderConn();
+  }).catch(function(e){
+    conn.loading=false;
+    conn.failStreak++;
+    conn.lastError=(e&&e.message)?e.message:String(e);
+    if(!(hist(dur).length && conn.lastSync && (Date.now()-conn.lastSync.getTime())<60000)){
+      conn.ok=false; conn.cached=hist(dur).length>0;
+      if(dur===state.dur) scheduleRetry();
+    }
+    if(dur===state.dur) onNewData();
+    renderTabCounts();
+    if(dur===state.dur) renderConn();
+  });
+  syncPromise[dur]=pr;
+  pr.then(function(){ if(syncPromise[dur]===pr) delete syncPromise[dur]; });
+  return pr;
+}
+function syncNow(deep){
+  if(state.manual.active){ renderAll(false); return Promise.resolve(); }
+  return syncMode(state.dur,deep);
+}
+/* ALL-MODE PRELOAD: page 1 for 30S/1M/3M/5M in parallel the moment the
+   app opens (each mode its own WinGo_<mode> endpoint, Direct first).
+   Tab switches then render instantly from cache; deep history follows
+   staggered through the queue, current mode first. */
+function preloadAllModes(){
+  MODES.forEach(function(m){ loadCache(m); connOf(m).cached=hist(m).length>0; });
+  renderTabCounts();
+  MODES.forEach(function(m){ syncMode(m,true); }); /* parallel, not awaited */
+}
+/* ================= 🧠 Muse AI engine (only prediction engine) =================
+   In-app, on-device analysis — no live cloud connection is claimed.
+   Five independent methods on each binary series (BIG/SMALL, GREEN/RED),
+   each weighted by its own rolling backtest accuracy on the loaded
+   history. Agreement% is model consensus, never a win guarantee:
+   every WinGo draw is random.
+   1 Sequence Match  — past occurrences of the last 4/5/6 pattern,
+                       measured next-draw outcomes
+   2 Markov          — order-1 + order-2 transition probabilities
+   3 Window Balance  — frequency/balance over 10/30/100/300 windows
+   4 Streak/Due      — empirical run-length continuation vs reversal
+   5 Recency Momentum— decay-weighted recent frequency trend */
+function seqMatchP(s){
+  var cfg=SYS.methods.sequenceMatch, totalW=0, sum=0;
+  cfg.lengths.forEach(function(k,ki){
+    if(s.length<k+cfg.minHistoryExtra) return;
+    var key=s.slice(-k), to1=0,to0=0;
+    for(var i=0;i+k<s.length;i++){
+      var ok=true;
+      for(var j=0;j<k;j++) if(s[i+j]!==key[j]){ ok=false; break; }
+      if(ok){ if(s[i+k]) to1++; else to0++; }
+    }
+    var n=to1+to0;
+    if(n<cfg.minMatches) return;
+    var p=(to1+cfg.laplace)/(n+2*cfg.laplace); /* Laplace smoothing */
+    var lw=cfg.lengthWeights[Math.min(ki,cfg.lengthWeights.length-1)];
+    var w=lw*Math.min(1,n/cfg.matchWeightDivisor); /* longer pattern + more matches = more say */
+    sum+=p*w; totalW+=w;
+  });
+  return totalW? clamp(sum/totalW,cfg.clamp[0],cfg.clamp[1]) : 0.5;
+}
+function seqMatchDetail(s){
+  /* longest pattern with enough past matches, for honest display */
+  var cfg=SYS.methods.sequenceMatch, best=null;
+  cfg.lengths.slice().sort(function(a,b){return b-a;}).forEach(function(k){
+    if(best || s.length<k+cfg.minHistoryExtra) return;
+    var key=s.slice(-k), to1=0,to0=0;
+    for(var i=0;i+k<s.length;i++){
+      var ok=true;
+      for(var j=0;j<k;j++) if(s[i+j]!==key[j]){ ok=false; break; }
+      if(ok){ if(s[i+k]) to1++; else to0++; }
+    }
+    if(to1+to0>=cfg.detailMinMatches) best={k:k,matches:to1+to0,nextBig:to1,nextSmall:to0};
+  });
+  return best;
+}
+function markovP(s){
+  var cfg=SYS.methods.markov;
+  if(s.length<cfg.minHistory) return 0.5;
+  var last=s[s.length-1], a1=0,b1=0,i;
+  for(i=0;i<s.length-1;i++) if(s[i]===last){ if(s[i+1]) a1++; else b1++; }
+  var p1=(a1+cfg.order1Laplace)/(a1+b1+2*cfg.order1Laplace);
+  if(s.length<cfg.order2MinHistory) return p1;
+  var x=s[s.length-2], a2=0,b2=0;
+  for(i=0;i<s.length-2;i++) if(s[i]===x&&s[i+1]===last){ if(s[i+2]) a2++; else b2++; }
+  if(a2+b2<cfg.order2MinSamples) return p1;
+  var p2=(a2+cfg.order2Laplace)/(a2+b2+2*cfg.order2Laplace);
+  var w2=Math.min(cfg.order2MaxWeight,(a2+b2)/cfg.order2WeightDivisor);
+  return clamp(p1*(1-w2)+p2*w2,cfg.clamp[0],cfg.clamp[1]);
+}
+function windowBalanceP(s){
+  var cfg=SYS.methods.windowBalance, pull=0,wsum=0;
+  cfg.windows.forEach(function(win,i){
+    var wt=cfg.weights[Math.min(i,cfg.weights.length-1)];
+    var w=s.slice(-win);
+    if(w.length<cfg.minWindow) return;
+    var ratio=w.reduce(function(x,y){return x+y;},0)/w.length;
+    pull+=(0.5-ratio)*wt; wsum+=wt;
+  });
+  if(!wsum) return 0.5;
+  return clamp(0.5+(pull/wsum)*cfg.pull,cfg.clamp[0],cfg.clamp[1]); /* mean-reversion pull */
+}
+function streakDueP(s){
+  var cfg=SYS.methods.streakDue;
+  var st=streakOf(s);
+  /* empirical: of completed runs that reached length >= current,
+     how often did the run continue past that length? */
+  var runs=[], cur=1,i;
+  for(i=1;i<s.length;i++){ if(s[i]===s[i-1]) cur++; else { runs.push(cur); cur=1; } }
+  var reached=0, continued=0;
+  runs.forEach(function(len){ if(len>=st.len){ reached++; if(len>st.len) continued++; } });
+  var pCont;
+  if(reached>=cfg.minRuns) pCont=(continued+cfg.laplace)/(reached+2*cfg.laplace);
+  else pCont=clamp(cfg.fallbackBase-cfg.fallbackPerStreak*st.len,
+    cfg.fallbackClamp[0],cfg.fallbackClamp[1]); /* longer streak, likelier to break */
+  return clamp(st.v? pCont : 1-pCont,cfg.clamp[0],cfg.clamp[1]);
+}
+function momentumP(s){
+  var cfg=SYS.methods.momentum;
+  var w=s.slice(-cfg.window), num=0,den=0;
+  for(var i=0;i<w.length;i++){
+    var wt=Math.pow(cfg.decay,w.length-1-i); /* recent draws weigh more */
+    num+=w[i]*wt; den+=wt;
+  }
+  if(!den) return 0.5;
+  return clamp(0.5+((num/den)-0.5)*cfg.strength,cfg.clamp[0],cfg.clamp[1]);
+}
+var MUSE_METHODS=[
+  {key:"sequenceMatch", name:"Sequence Match", fn:seqMatchP},
+  {key:"markov",        name:"Markov",         fn:markovP},
+  {key:"windowBalance", name:"Window Balance", fn:windowBalanceP},
+  {key:"streakDue",     name:"Streak/Due",     fn:streakDueP},
+  {key:"momentum",      name:"Momentum",       fn:momentumP}
+];
+function activeMuseMethods(){
+  var on=MUSE_METHODS.filter(function(m){ return SYS.methods[m.key].enabled; });
+  return on.length?on:MUSE_METHODS; /* never run with zero methods */
+}
+function museBacktestWeights(s){
+  /* weight each method by accuracy over the last up-to-50 draws */
+  var cfg=SYS.backtest;
+  var start=Math.max(cfg.minHistory,s.length-cfg.window);
+  return activeMuseMethods().map(function(m){
+    var hit=0,total=0;
+    for(var i=start;i<s.length;i++){
+      var p=m.fn(s.slice(0,i));
+      if(Math.abs(p-0.5)<cfg.neutralBand) continue;
+      total++; if((p>0.5?1:0)===s[i]) hit++;
+    }
+    var acc=total?hit/total:0.5;
+    return {acc:acc, w:clamp(cfg.baseWeight+(acc-0.5)*cfg.accuracySlope,
+      cfg.weightClamp[0],cfg.weightClamp[1]), n:total};
+  });
+}
+function museEnsemble(s){
+  var w=museBacktestWeights(s), sum=0,wsum=0,votes=[];
+  activeMuseMethods().forEach(function(m,i){
+    var p=clamp(m.fn(s),SYS.agreement.methodClamp[0],SYS.agreement.methodClamp[1]);
+    sum+=p*w[i].w; wsum+=w[i].w;
+    votes.push({name:m.name,p:p,w:w[i].w,acc:w[i].acc});
+  });
+  votes.sort(function(a,b){ return Math.abs(b.p-0.5)*b.w-Math.abs(a.p-0.5)*a.w; });
+  return {p:clamp(wsum?sum/wsum:0.5,SYS.agreement.ensembleClamp[0],
+    SYS.agreement.ensembleClamp[1]), votes:votes};
+}
+function runMuseEngine(nums){
+  var sizeS=nums.map(function(n){ return isBig(n)?1:0; });
+  var colorS=nums.map(function(n){ return isGreenSide(n)?1:0; });
+  var size=museEnsemble(sizeS), color=museEnsemble(colorS);
+  var windows=SYS.methods.windowBalance.windows.map(function(w){
+    var slice=sizeS.slice(-w);
+    return {n:slice.length, big:slice.reduce(function(x,y){return x+y;},0)};
+  }).filter(function(w){ return w.n>=SYS.methods.windowBalance.minWindow; });
+  return {pBig:size.p, pGreen:color.p, votes:size.votes, colorVotes:color.votes,
+          seq:seqMatchDetail(sizeS), windows:windows};
+}
+function topNumbers(nums,pBig,pGreen){
+  var cfg=SYS.numbers;
+  var last=nums[nums.length-1];
+  var freq=[0,0,0,0,0,0,0,0,0,0], trans=[0,0,0,0,0,0,0,0,0,0], gap=[99,99,99,99,99,99,99,99,99,99];
+  nums.slice(-cfg.freqWindow).forEach(function(n){ freq[n]++; });
+  for(var i=0;i<nums.length-1;i++) if(nums[i]===last) trans[nums[i+1]]++;
+  for(var d=0;d<10;d++){ for(var j=nums.length-1;j>=0;j--){ if(nums[j]===d){ gap[d]=nums.length-1-j; break; } } }
+  var scored=[];
+  for(var n=0;n<10;n++){
+    var score=0;
+    score += (isBig(n)? pBig : 1-pBig)*cfg.weights.size;
+    score += (isGreenSide(n)? pGreen : 1-pGreen)*cfg.weights.color;
+    score += (freq[n]/Math.max(1,Math.min(cfg.freqWindow,nums.length)))*cfg.weights.frequency;
+    score += Math.min(1,trans[n]/cfg.transitionDivisor)*cfg.weights.transition;
+    score += Math.min(1,gap[n]/cfg.gapDivisor)*cfg.weights.dueGap;
+    scored.push({n:n,score:score});
+  }
+  scored.sort(function(a,b){ return b.score-a.score; });
+  return scored.slice(0,cfg.top).map(function(x){ return x.n; });
+}
+function streakInfo(nums){
+  if(!nums.length) return {side:"—",len:0};
+  var v=isBig(nums[nums.length-1]),c=0;
+  for(var i=nums.length-1;i>=0&&isBig(nums[i])===v;i--) c++;
+  return {side:v?"BIG":"SMALL",len:c};
+}
+function streakOf(s){ var v=s[s.length-1],c=0; for(var i=s.length-1;i>=0&&s[i]===v;i--) c++; return {v:v,len:c}; }
+
+/* ================= signal issue / settle ================= */
+function currentIssueKeyFor(dur){
+  if(state.manual.active && dur===state.dur) return "M"+state.manual.period;
+  var h=hist(dur);
+  return h.length? nextIssue(h[0].issue) : null;
+}
+function currentIssueKey(){ return currentIssueKeyFor(state.dur); }
+/* ================= Level 1-4 loss-control system =================
+   L1 start · settled LOSS -> next level · settled WIN -> back to L1 ·
+   L4 LOSS -> STOP: 3-period cooldown SKIP, then reset to L1.
+   Higher level = stricter agreement gate + bigger unit multiplier
+   (x1/x2/x4/x8) = proportionally higher risk. Loss-control only —
+   no level makes a random draw predictable or guarantees a win. */
+var LEVEL_GATES=SYS.level.gates.slice(0,4);       /* from Muse AI system (Firebase/default) */
+var LEVEL_MULT=SYS.level.multipliers.slice(0,4);
+function levelState(dur){
+  var ls=state.level[dur];
+  if(!ls || typeof ls!=="object") ls={lvl:1,cooldownUntil:null,cooldownLeft:0,recent:[]};
+  if(!(ls.lvl>=1 && ls.lvl<=4)) ls.lvl=1;
+  if(!Array.isArray(ls.recent)) ls.recent=[];
+  state.level[dur]=ls;
+  return ls;
+}
+function saveLevel(){ LS.set("level",state.level); }
+/* periods of cooldown remaining for the CURRENT issue (0 = none).
+   Expired cooldown auto-resets to Level 1. */
+function cooldownRemaining(dur,issue){
+  var ls=levelState(dur);
+  if(state.manual.active && dur===state.dur) return ls.cooldownLeft>0?ls.cooldownLeft:0;
+  if(!ls.cooldownUntil || !issue) return 0;
+  try{
+    var diff=BigInt(ls.cooldownUntil)-BigInt(issue)+1n;
+    if(diff>0n) return Number(diff);
+  }catch(e){ return 0; }
+  ls.cooldownUntil=null; ls.lvl=1; saveLevel(); /* cooldown served -> Level 1 */
+  return 0;
+}
+function effectiveGate(ls,streak,sizeSide){
+  var cfg=SYS.level;
+  var gate=LEVEL_GATES[ls.lvl-1], adaptive=0, dragon=0;
+  /* adaptive: poor recent settled accuracy -> demand stronger agreement */
+  if(ls.recent.length>=cfg.adaptive.minRecent){
+    var wins=ls.recent.filter(function(x){ return x; }).length;
+    if(wins/ls.recent.length<cfg.adaptive.winRateBelow) adaptive=cfg.adaptive.gateBonus;
+  }
+  /* dragon trap: chasing a long streak needs extra confirmation */
+  if(streak.len>=cfg.dragon.streakAtLeast && streak.side===sizeSide) dragon=cfg.dragon.gateBonus;
+  return {gate:Math.min(Math.max(cfg.maxGate,gate),gate+adaptive+dragon), base:gate, adaptive:adaptive, dragon:dragon};
+}
+/* apply a settled WIN/LOSS to the level; returns transition info */
+function applyLevelResult(dur,won,settledIssue,isManual){
+  var ls=levelState(dur);
+  ls.recent.push(won?1:0);
+  ls.recent=ls.recent.slice(-10);
+  var cooldown=false;
+  if(won){
+    ls.lvl=1; ls.cooldownUntil=null; ls.cooldownLeft=0;
+  }else if(ls.lvl<4){
+    ls.lvl++;
+  }else{
+    cooldown=true; /* L4 loss -> STOP, 3-period cooldown, then L1 */
+    if(isManual) ls.cooldownLeft=SYS.level.cooldownPeriods;
+    else{
+      try{ ls.cooldownUntil=(BigInt(String(settledIssue))+BigInt(SYS.level.cooldownPeriods)).toString(); }
+      catch(e){ ls.cooldownUntil=null; ls.lvl=1; cooldown=false; }
+    }
+  }
+  saveLevel();
+  return {lvl:ls.lvl, cooldown:cooldown};
+}
+/* Muse AI signal for ONE mode, locked per issue: once issued for a
+   period it never flips mid-period when deep history lands, and the
+   persisted pending snapshot rebuilds the exact same verdict after a
+   reload. Every period yields a signal or a SKIP with a reason. */
+function computeSignalFor(dur){
+  var isManual=state.manual.active && dur===state.dur;
+  var nums=numsChrono(dur);
+  var issue=currentIssueKeyFor(dur);
+  if(nums.length<20 || !issue) return null;
+  var cached=state.signalByDur[dur];
+  if(cached && cached.issue===issue && !!cached.manual===isManual){
+    if(dur===state.dur) state.signal=cached;
+    return cached;
+  }
+  var ls=levelState(dur);
+  var cdRem=cooldownRemaining(dur,issue);
+  var streak=streakInfo(nums);
+  var pend=!isManual?state.pending[dur]:null;
+  var sig;
+  if(pend && pend.issue===issue && pend.size){
+    /* rebuild the locked verdict exactly as issued */
+    sig={
+      dur:dur, issue:issue, manual:false, dataLen:pend.dataLen||nums.length,
+      pBig:(pend.pBig!==undefined?pend.pBig:(pend.size==="BIG"?0.55:0.45)),
+      pGreen:(pend.pGreen!==undefined?pend.pGreen:0.5),
+      size:pend.size, agree:pend.agree||55, skip:!!pend.skip,
+      skipReason:pend.skipReason||(pend.cooldown?"cooldown":(pend.skip?"gate":null)),
+      level:pend.level||ls.lvl, mult:pend.mult||LEVEL_MULT[(pend.level||ls.lvl)-1],
+      gate:pend.gate||LEVEL_GATES[(pend.level||ls.lvl)-1],
+      baseGate:LEVEL_GATES[(pend.level||ls.lvl)-1], adaptiveGate:0, dragonGate:0,
+      cooldownRem:cdRem,
+      windows:pend.windows||[], confirm:pend.confirm||0, confirmTotal:5,
+      seq:pend.seq||null,
+      color:pend.color||"GREEN", colorAgree:pend.colorAgree||50,
+      numbers:pend.numbers||topNumbers(nums,0.5,0.5),
+      votes:pend.votes||[], streak:streak,
+      last10big:nums.slice(-10).filter(isBig).length,
+      last30big:nums.slice(-30).filter(isBig).length,
+      last30green:nums.slice(-30).filter(isGreenSide).length
+    };
+    fbOnNewSignal(sig,true); /* ensure locked record exists in Firebase */
+  }else{
+    var eng=runMuseEngine(nums);
+    var sizeSide=eng.pBig>=0.5?"BIG":"SMALL";
+    var agree=Math.max(eng.pBig,1-eng.pBig)*100;
+    var colorSide=eng.pGreen>=0.5?"GREEN":"RED";
+    var colorAgree=Math.max(eng.pGreen,1-eng.pGreen)*100;
+    var g=effectiveGate(ls,streak,sizeSide);
+    var skipReason=cdRem>0?"cooldown":(agree<g.gate?"gate":null);
+    var confirm=eng.votes.filter(function(v){ return (v.p>=0.5?"BIG":"SMALL")===sizeSide; }).length;
+    sig={
+      dur:dur, issue:issue, manual:isManual, dataLen:nums.length,
+      pBig:eng.pBig, pGreen:eng.pGreen,
+      size:sizeSide, agree:agree, skip:!!skipReason, skipReason:skipReason,
+      level:ls.lvl, mult:LEVEL_MULT[ls.lvl-1], gate:g.gate, baseGate:g.base,
+      adaptiveGate:g.adaptive, dragonGate:g.dragon, cooldownRem:cdRem,
+      windows:eng.windows, confirm:confirm, confirmTotal:eng.votes.length,
+      seq:eng.seq,
+      color:colorSide, colorAgree:colorAgree,
+      numbers:topNumbers(nums,eng.pBig,eng.pGreen),
+      votes:eng.votes, streak:streak,
+      last10big:nums.slice(-10).filter(isBig).length,
+      last30big:nums.slice(-30).filter(isBig).length,
+      last30green:nums.slice(-30).filter(isGreenSide).length
+    };
+    if(!isManual){
+      /* persist the full locked snapshot for exact-issue settle */
+      state.pending[dur]={issue:issue,size:sig.size,skip:sig.skip,skipReason:sig.skipReason,
+        level:sig.level,mult:sig.mult,gate:sig.gate,cooldown:skipReason==="cooldown",
+        agree:sig.agree,color:sig.color,colorAgree:sig.colorAgree,
+        pBig:sig.pBig,pGreen:sig.pGreen,numbers:sig.numbers,
+        votes:sig.votes,seq:sig.seq,windows:sig.windows,confirm:sig.confirm,
+        dataLen:sig.dataLen};
+      LS.set("pending",state.pending);
+      LS.set("lastSignal_"+dur,{issue:sig.issue,size:sig.size,skip:sig.skip,agree:sig.agree,color:sig.color,numbers:sig.numbers,at:Date.now()});
+      fbOnNewSignal(sig,false); /* new signal -> Firebase signals/latest/state */
+    }
+  }
+  state.signalByDur[dur]=sig;
+  if(dur===state.dur) state.signal=sig;
+  return sig;
+}
+function computeSignal(){ return computeSignalFor(state.dur); }
+/* Settle ONE mode on its exact pending issue, once. Muse verdict
+   accuracy counts every settled period; PASS/FAIL + Level count only
+   issued (non-SKIP) signals. Background modes settle silently. */
+function settleMode(dur){
+  var pend=state.pending[dur];
+  if((state.manual.active && dur===state.dur) || !pend) return;
+  var h=hist(dur), found=null;
+  for(var i=0;i<h.length;i++) if(h[i].issue===pend.issue){ found=h[i]; break; }
+  if(!found){
+    /* expired far beyond history: drop uncounted, never guess */
+    if(h.length){
+      try{
+        if(BigInt(h[0].issue)-BigInt(pend.issue)>650n){
+          delete state.pending[dur]; LS.set("pending",state.pending);
+          if(state.signalByDur[dur] && state.signalByDur[dur].issue===pend.issue) delete state.signalByDur[dur];
+        }
+      }catch(e){}
+    }
+    return;
+  }
+  var settledList=state.settled[dur]||[];
+  if(settledList.indexOf(pend.issue)>=0){ delete state.pending[dur]; LS.set("pending",state.pending); return; }
+  settledList.push(pend.issue);
+  state.settled[dur]=settledList.slice(-300);
+  LS.set("settled",state.settled);
+  delete state.pending[dur]; LS.set("pending",state.pending);
+  var actual=isBig(found.num)?"BIG":"SMALL";
+  var won=(actual===pend.size);
+  var es=engineStatsOf(dur);
+  if(won) es.muse.pass++; else es.muse.fail++;   /* every period's verdict */
+  var trans=null;
+  if(!pend.skip){
+    if(!state.stats[dur]) state.stats[dur]={pass:0,fail:0};
+    if(won){ state.stats[dur].pass++; es.final.pass++; }
+    else{ state.stats[dur].fail++; es.final.fail++; }
+    LS.set("stats",state.stats);
+    trans=applyLevelResult(dur,won,pend.issue,false);
+  }
+  saveEngineStats();
+  fbOnSettle(dur,pend,found,won,actual); /* result + state -> Firebase */
+  delete state.signalByDur[dur];
+  if(dur!==state.dur) return; /* background mode: stats/level updated, no toast/voice */
+  state.signal=null;
+  if(!pend.skip){
+    state.settleVoiceKind=won?"win":"loss";
+    showToast("Period -"+String(pend.issue).slice(-5)+(won?" WIN ✅":(" LOSS · "+(trans&&trans.cooldown?"COOLDOWN ⛔":"Level "+(trans?trans.lvl:1)))),won?"win":"loss");
+    if(won && navigator.vibrate) try{ navigator.vibrate(80); }catch(e){}
+  }
+  var msg=pend.skip
+    ? "পিরিয়ড "+shortIssue(pend.issue)+" রেজাল্ট "+found.num+" ("+actual+") — Muse AI verdict ছিল "+pend.size+", "+(pend.cooldown?"COOLDOWN চলছে, SKIP":"SKIP ছিল")+", তাই PASS/FAIL ও Level বদলায়নি। নতুন পিরিয়ডের প্রেডিকশন তৈরি।"
+    : "পিরিয়ড "+shortIssue(pend.issue)+" রেজাল্ট "+found.num+" ("+actual+") — Muse AI সিগন্যাল ছিল "+pend.size+" (Level "+(pend.level||1)+"), তাই "+(won?"✅ PASS — Level 1-এ রিসেট":("❌ FAIL — "+(trans&&trans.cooldown?"Level 4 শেষ, এখন ৩ পিরিয়ড COOLDOWN (STOP), তারপর Level 1":"এবার Level "+(trans?trans.lvl:1))))+"। নতুন পিরিয়ডের প্রেডিকশন তৈরি।";
+  say(msg,"bn",false); /* new-signal voice (with WIN/LOSS prefix) speaks next, no cancel race */
+}
+function onModeData(dur){
+  settleMode(dur);
+  computeSignalFor(dur); /* queue this mode's next-period prediction now */
+  if(dur===state.dur) renderAll(true);
+  else renderTabCounts();
+}
+function onNewData(){ onModeData(state.dur); }
+/* ================= rendering ================= */
+function escHtml(t){ return String(t).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var pathListCache="";
+function renderPathList(){
+  var el=$("pathList"); if(!el) return;
+  var html=PATHS.map(function(p){
+    var st=state.conn.paths[p.name];
+    var cls=st?(st.status==="ok"?"ok":(st.status==="bad"?"bad":"try")):"";
+    var txt=st?st.detail:"এখনো চেষ্টা হয়নি";
+    return '<div class="prow"><span class="pname">'+escHtml(p.name)+'</span><span class="pstat '+cls+'">'+escHtml(txt)+'</span></div>';
+  }).join("");
+  if(html!==pathListCache){ pathListCache=html; el.innerHTML=html; }
+}
+var tabCountCache={};
+function renderTabCounts(){
+  MODES.forEach(function(m){
+    var el=$("tabCount"+m); if(!el) return;
+    var n=(state.manual.active && m===state.dur)?state.manual.nums.length:hist(m).length;
+    var ok=connOf(m).ok;
+    var key=n+"|"+(ok?1:0);
+    if(tabCountCache[m]===key) return;
+    tabCountCache[m]=key;
+    el.textContent=n+" ড্র";
+    var tab=el.parentNode;
+    if(tab && tab.classList) tab.classList.toggle("mode-ok",!!ok);
+  });
+  var list=$("allModeList");
+  if(list){
+    var html=MODES.map(function(m){
+      var c=connOf(m);
+      var st=state.manual.active&&m===state.dur?"✍️ Manual":(c.ok?"✅ Online":(c.loading?"⏳ লোড হচ্ছে…":(hist(m).length?"⚠️ Cached":"❌ Offline")));
+      return '<div class="prow"><span class="pname">WinGo '+m+'</span><span class="pstat'+(c.ok?" ok":"")+'">'+st+" · "+hist(m).length+"টি ড্র"+(c.lastSync?" · "+fmtTime(c.lastSync):"")+"</span></div>";
+    }).join("");
+    if(html!==renderTabCounts.listCache){ renderTabCounts.listCache=html; list.innerHTML=html; }
+  }
+}
+function renderConn(){
+  renderTabCounts();
+  renderFbStatus();
+  var n = state.manual.active? state.manual.nums.length : hist(state.dur).length;
+  $("dataBadge").textContent=n;
+  $("connCount").textContent=n+" টি ড্র";
+  $("connPath").textContent=state.manual.active?"Manual":state.conn.path;
+  $("connSync").textContent=state.conn.lastSync?fmtTime(state.conn.lastSync):"—";
+  var h=hist(state.dur);
+  $("connIssue").textContent=(!state.manual.active && h.length)?h[0].issue:"—";
+  $("connAttempts").textContent=state.conn.attempts+(state.conn.failStreak?" (পরপর ব্যর্থ "+state.conn.failStreak+")":"");
+  var envHtml="পরিবেশ: <b>"+escHtml(envLabel())+"</b> · protocol: <b>"+escHtml(ENV.protocol)+"</b> · origin: <b>"+escHtml(ENV.origin)+"</b>"
+    +(ENV.isFile?" · ✅ Chrome ফাইল মোড — Direct API এখান থেকে চলার কথা":"")
+    +(ENV.isPreview?" · ⚠️ Muse প্রিভিউতে বাইরের API ব্লক থাকে — HTML ফাইল Chrome-এ খুলুন":"")
+    +(state.conn.cached && state.conn.cachedAt?" · ক্যাশড ডেটা: "+escHtml(ageLabel(state.conn.cachedAt)):"");
+  if(envHtml!==renderConn.envCache){ renderConn.envCache=envHtml; $("connEnv").innerHTML=envHtml; }
+  var banner=$("envBanner");
+  if(banner) banner.hidden=!ENV.isPreview;
+  renderPathList();
+  $("connError").textContent=(!state.manual.active && state.conn.lastError && (!state.conn.ok || state.conn.failStreak>=2))
+    ? "শেষ এরর: "+state.conn.lastError+(state.conn.ok?"":" — প্রতি ৫ সেকেন্ডে অটো আবার চেষ্টা হচ্ছে (Direct প্রথমে), অথবা ↻ আবার কানেক্ট করুন চাপুন।") : "";
+  var badge=$("onlineBadge");
+  if(state.manual.active){
+    badge.className="online"; $("onlineText").textContent="Manual";
+    $("connStatus").textContent="✍️ Manual মোড";
+  }else if(state.conn.ok){
+    badge.className="online"; $("onlineText").textContent="Online";
+    $("connStatus").textContent=state.conn.failStreak?"✅ Live API (সিঙ্ক আবার চেষ্টা চলছে…)":"✅ Live API";
+  }else if(state.conn.cached && n>0){
+    badge.className="online off"; $("onlineText").textContent="Cached";
+    $("connStatus").textContent="⚠️ ক্যাশড ডেটা"+(state.conn.cachedAt?" ("+ageLabel(state.conn.cachedAt)+")":"")+(state.conn.loading?" · লাইভ সিঙ্ক হচ্ছে…":" · অটো আবার চেষ্টা হচ্ছে…");
+  }else if(state.conn.loading){
+    badge.className="online off"; $("onlineText").textContent=state.conn.attempts>1?"Retrying":"Connecting";
+    $("connStatus").textContent=(state.conn.attempts>1?"⏳ আবার চেষ্টা চলছে":"⏳ কানেক্ট হচ্ছে")+" (চেষ্টা #"+state.conn.attempts+", Direct প্রথমে)…";
+  }else{
+    badge.className="online off"; $("onlineText").textContent="Retrying";
+    $("connStatus").textContent="❌ API পাওয়া যাচ্ছে না — ৫ সেকেন্ডে অটো আবার চেষ্টা হবে (চেষ্টা #"+state.conn.attempts+")";
+  }
+}
+function renderLevel(sig){
+  var ls=levelState(state.dur);
+  var lvl=sig?sig.level:ls.lvl;
+  var cd=sig?sig.cooldownRem:cooldownRemaining(state.dur,currentIssueKey());
+  var gate=sig?sig.gate:LEVEL_GATES[lvl-1];
+  var box=$("levelBox");
+  box.className="level-box"+(cd>0?" cooldown":"");
+  $("levelBig").textContent=cd>0?"⛔ COOLDOWN":"LEVEL "+lvl+"/4";
+  $("levelMult").textContent=cd>0
+    ? ("আরও "+cd+" পিরিয়ড SKIP → Level 1")
+    : ("×"+LEVEL_MULT[lvl-1]+" unit · Gate ≥"+gate+"%");
+  var pips="";
+  for(var i=1;i<=4;i++) pips+='<span class="pip'+(i===lvl&&cd===0?" on":"")+'">'+i+"</span>";
+  if($("levelPips").innerHTML!==pips) $("levelPips").innerHTML=pips;
+  $("levelNext").innerHTML=cd>0
+    ? "Level 4-এ হার হয়েছে — এখন <b>STOP</b>। cooldown শেষ হলে <b>Level 1</b> থেকে আবার শুরু। এই সময় বাজি ধরবেন না।"
+    : ("জিতলে <b>Level 1</b> · হারলে <b>"+(lvl<4?("Level "+(lvl+1)):"STOP (৩ পিরিয়ড cooldown)")+"</b>"
+       +(sig&&sig.adaptiveGate?" · সাম্প্রতিক accuracy কম বলে Gate +"+sig.adaptiveGate+"% কড়া":"")
+       +(sig&&sig.dragonGate?" · 🐉 লম্বা স্ট্রিকের পেছনে ছোটা ঝুঁকিপূর্ণ বলে Gate +"+sig.dragonGate+"%":""));
+}
+function renderEngineAcc(){
+  var es=engineStatsOf(state.dur);
+  function fmt(e){ var t=e.pass+e.fail; return t?Math.round(e.pass/t*100)+"%":"—"; }
+  $("accMuse").textContent=fmt(es.muse);
+  $("accMuseSub").textContent=es.muse.pass+"/"+(es.muse.pass+es.muse.fail)+" settled";
+  $("accFinal").textContent=fmt(es.final);
+  $("accFinalSub").textContent=es.final.pass+"/"+(es.final.pass+es.final.fail)+" issued";
+  $("accSettled").textContent=es.muse.pass+es.muse.fail;
+}
+function renderSignal(){
+  var sig=computeSignal();
+  var nums=numsChrono(state.dur);
+  $("sigDurLabel").textContent="WinGo "+state.dur+(state.manual.active?" · Manual":"");
+  $("statData").textContent=nums.length;
+  var st=state.stats[state.dur]||{pass:0,fail:0};
+  $("statPass").textContent=st.pass; $("statFail").textContent=st.fail;
+  $("statAcc").textContent=(st.pass+st.fail)?Math.round(st.pass/(st.pass+st.fail)*100)+"%":"—";
+  if(!sig){
+    $("sigSize").textContent="WAIT"; $("sigSize").className="sig-size wait";
+    $("sigPeriod").textContent="পিরিয়ড: —";
+    $("sigAgree").textContent="—"; $("sigMeter").style.transform="scaleX(0)";
+    $("sigLean").textContent=state.conn.cached?"ক্যাশড ডেটা কম — Manual মোড ব্যবহার করুন":"লাইভ ডেটার অপেক্ষায়… API না চললে Manual মোড চালু করুন";
+    $("sigColor").textContent="—"; $("sigColor").className="v";
+    $("sigColorAgree").textContent="Agreement —";
+    $("numBalls").innerHTML=""; $("patternChips").innerHTML=""; $("museChips").innerHTML=""; $("windowChips").innerHTML="";
+    $("museVerdict").textContent="WAIT"; $("museVerdict").className="everdict wait";
+    $("museMeta").innerHTML="Sequence match · Markov · Multi-window balance · Streak/Due<br>কমপক্ষে ২০টি ড্র লাগবে — সব মোডের ডেটা অটো লোড হচ্ছে…";
+    $("finalBanner").textContent="🎯 Muse AI: ডেটা লোড হচ্ছে — ডেটা এলেই প্রতি পিরিয়ডে প্রেডিকশন আসবে।";
+    $("finalBanner").className="final-banner wait";
+    renderEngineAcc();
+    renderLevel(null);
+    $("sigSource").textContent=nums.length?nums.length+"টি ড্র আছে (কমপক্ষে ২০টি লাগবে)":"ডেটা লোড হচ্ছে…";
+    $("whyText").innerHTML="<b>কেন এই সিগন্যাল?</b> পর্যাপ্ত ডেটা এলেই Muse AI-এর Sequence/Markov/Balance অ্যানালাইসিস এখানে দেখাবে।";
+    $("settleNote").textContent="";
+    return null;
+  }
+  $("sigPeriod").textContent="পিরিয়ড: "+(state.manual.active?"Manual #"+state.manual.period:shortIssue(sig.issue));
+  $("sigSource").textContent=(state.manual.active?"Manual ডেটা":(state.conn.ok?"Live API":(state.conn.cached?("ক্যাশড ডেটা"+(state.conn.cachedAt?" ("+ageLabel(state.conn.cachedAt)+")":"")+" · লাইভ সিঙ্ক হচ্ছে…"):"ডেটা")))+" · "+nums.length+"টি ড্র লোড (verdict "+sig.dataLen+"টি ড্রতে locked)";
+  var sizeEl=$("sigSize");
+  renderLevel(sig);
+  if(sig.skip){
+    sizeEl.textContent="SKIP · "+sig.size; sizeEl.className="sig-size skip";
+    $("sigLean").textContent=sig.skipReason==="cooldown"
+      ? "⛔ COOLDOWN চলছে — আরও "+sig.cooldownRem+" পিরিয়ড বাজি নয়, তারপর Level 1 (lean: "+sig.size+")"
+      : "⚠️ Agreement "+sig.agree.toFixed(1)+"% < Level "+sig.level+" Gate "+sig.gate+"% — এই পিরিয়ড স্কিপ করুন, Level বদলাবে না (lean: "+sig.size+")";
+  }else{
+    sizeEl.textContent=sig.size; sizeEl.className="sig-size "+(sig.size==="BIG"?"big":"small");
+    $("sigLean").textContent="Muse AI ভোট: BIG "+Math.round(sig.pBig*100)+"% · SMALL "+Math.round((1-sig.pBig)*100)+"% (মডেল ঐকমত্য)";
+  }
+  $("sigAgree").textContent=sig.agree.toFixed(1)+"%";
+  $("sigMeter").style.transform="scaleX("+(sig.agree/100)+")";
+  var mv=$("museVerdict");
+  mv.textContent=sig.size+" · "+sig.color;
+  mv.className="everdict "+(sig.size==="BIG"?"big":"small");
+  $("museMeta").innerHTML="Agreement <b>"+sig.agree.toFixed(1)+"%</b> · কালার <b>"+sig.colorAgree.toFixed(1)+"%</b> · Method confirm <b>"+sig.confirm+"/"+sig.confirmTotal+"</b>"
+    +(sig.seq?"<br>Sequence: শেষ "+sig.seq.k+" প্যাটার্ন আগে <b>"+sig.seq.matches+" বার</b>, পরেরটা BIG <b>"+sig.seq.nextBig+"</b> · SMALL <b>"+sig.seq.nextSmall+"</b>":"<br>Sequence: যথেষ্ট ম্যাচ এখনো নেই");
+  var fb=$("finalBanner");
+  if(sig.skipReason==="cooldown"){
+    fb.textContent="⛔ Muse AI: COOLDOWN — আরও "+sig.cooldownRem+" পিরিয়ড SKIP, তারপর Level 1 (lean: "+sig.size+")";
+    fb.className="final-banner skip";
+  }else if(sig.skip){
+    fb.textContent="⚠️ Muse AI: SKIP — Agreement "+sig.agree.toFixed(1)+"% < Level "+sig.level+" Gate "+sig.gate+"% (lean: "+sig.size+" · "+sig.color+")। এই পিরিয়ড বাদ দিন, Level বদলাবে না।";
+    fb.className="final-banner skip";
+  }else{
+    fb.textContent="🎯 Muse AI সিগন্যাল: "+sig.size+" · "+sig.color+" · নম্বর "+sig.numbers.join(", ")+" (Level "+sig.level+" · ×"+sig.mult+" unit)";
+    fb.className="final-banner";
+  }
+  renderEngineAcc();
+  var colEl=$("sigColor");
+  colEl.textContent=sig.color; colEl.className="v "+(sig.color==="GREEN"?"green":"red");
+  $("sigColorAgree").textContent="Agreement "+sig.colorAgree.toFixed(1)+"% · GREEN ভোট "+Math.round(sig.pGreen*100)+"%";
+  $("numBalls").innerHTML=sig.numbers.map(function(n){
+    return '<div class="ball '+ballClass(n)+'">'+n+'</div>';
+  }).join("");
+  $("patternChips").innerHTML=sig.votes.slice(0,5).map(function(v){
+    var side=v.p>=0.5?"BIG":"SMALL";
+    return '<span class="pchip">'+v.name+' → <b>'+side+' '+Math.round(Math.max(v.p,1-v.p)*100)+'%</b></span>';
+  }).join("");
+  $("museChips").innerHTML=
+    (sig.seq?'<span class="pchip">Sequence-'+sig.seq.k+' ম্যাচ <b>'+sig.seq.matches+' বার → BIG '+sig.seq.nextBig+" / SMALL "+sig.seq.nextSmall+"</b></span>":"")
+    +'<span class="pchip">স্ট্রিক <b>'+sig.streak.side+" × "+sig.streak.len+"</b></span>"
+    +'<span class="pchip">Method confirm <b>'+sig.confirm+"/"+sig.confirmTotal+"</b></span>";
+  $("windowChips").innerHTML=sig.windows.map(function(w){
+    return '<span class="wchip">শেষ '+w.n+" ড্র: BIG <b>"+w.big+"</b> · SMALL <b>"+(w.n-w.big)+"</b></span>";
+  }).join("");
+  var top=sig.votes.slice(0,3).map(function(v){ return v.name; }).join(", ");
+  $("whyText").innerHTML="<b>কেন এই সিগন্যাল?</b> Muse AI শেষ ১০ ড্রতে BIG দেখেছে "+sig.last10big+" বার, এখন "+sig.streak.side+" স্ট্রিক চলছে "+sig.streak.len+"টি"
+    +(sig.streak.len>=6?" — 🐉 লম্বা ড্রাগন স্ট্রিক, যেকোনো সময় ভাঙতে পারে, সতর্ক থাকুন":"")
+    +(sig.seq?"। শেষ "+sig.seq.k+" ড্রয়ের প্যাটার্ন ইতিহাসে "+sig.seq.matches+" বার এসেছে, তার পরের ড্র BIG ছিল "+sig.seq.nextBig+" বার, SMALL "+sig.seq.nextSmall+" বার":"")
+    +"। শক্তিশালী মেথড: "+top+"। ৫টি মেথডের backtest-weighted ঐকমত্য "+sig.agree.toFixed(1)+"% (Level "+sig.level+" Gate "+sig.gate+"%), method confirmation "+sig.confirm+"/"+sig.confirmTotal+" — এটি প্যাটার্ন অ্যানালাইসিস, জয়ের গ্যারান্টি নয়।";
+  var pend=state.pending[state.dur];
+  $("settleNote").textContent=(!state.manual.active && pend && pend.issue===sig.issue)
+    ? "⏳ পিরিয়ড "+shortIssue(sig.issue)+" শেষ হলে রেজাল্ট অটো সেটল হবে (exact issue মিললেই PASS/FAIL গুনবে)।" : "";
+  return sig;
+}
+var histRenderKey="";
+function renderHistory(){
+  var nums=numsChrono(state.dur);
+  var key=state.dur+"|"+(state.manual.active?"M":"")+"|"+nums.slice(-30).join(",");
+  if(key===histRenderKey) return; /* redraw only on a genuinely new draw */
+  histRenderKey=key;
+  var last10=nums.slice(-10).reverse();
+  $("last10").innerHTML=last10.length?last10.map(function(n){
+    return '<div class="hitem"><div class="ball sm '+ballClass(n)+'">'+n+'</div><div class="lab '+(isBig(n)?"B":"S")+'">'+(isBig(n)?"BIG":"SMALL")+'</div></div>';
+  }).join(""):'<div class="sub">এখনো কোনো রেজাল্ট লোড হয়নি।</div>';
+  var last30=nums.slice(-30);
+  $("chart30").innerHTML=last30.map(function(n,i){
+    var h=34+((n*7+i*3)%38);
+    return '<i class="'+(isBig(n)?"B":"S")+'" style="height:'+h+'px" title="'+n+'"></i>';
+  }).join("");
+}
+function renderAll(announce){
+  renderConn();
+  var sig=renderSignal();
+  renderHistory();
+  if(sig) maybeAnnounceSignal(sig);
+}
+function signalText(sig,lang){
+  if(!sig) return lang==="en"
+    ? "Live data is not loaded yet. Please wait, check the Connection panel, or use Manual mode with at least 20 recent numbers."
+    : "এখনো লাইভ ডেটা লোড হয়নি। একটু অপেক্ষা করুন, Connection প্যানেল দেখুন, অথবা Manual মোডে অন্তত ২০টি সাম্প্রতিক নম্বর দিন।";
+  var period=state.manual.active?("Manual #"+state.manual.period):shortIssue(sig.issue);
+  if(lang==="en"){
+    return "🧠 Muse AI · WinGo "+state.dur+" · Period "+period+"\nLevel: "+(sig.cooldownRem>0?("COOLDOWN ("+sig.cooldownRem+" periods left, then Level 1)"):("Level "+sig.level+"/4 · x"+sig.mult+" unit · Gate "+sig.gate+"%"))+"\nMuse AI signal: "+(sig.skip?("SKIP — "+(sig.skipReason==="cooldown"?"cooldown":"agreement below gate")+" (lean "+sig.size+")"):sig.size)+" · Agreement "+sig.agree.toFixed(1)+"% · Method confirm "+sig.confirm+"/"+sig.confirmTotal+(sig.seq?"\nSequence-"+sig.seq.k+": seen "+sig.seq.matches+" times before, next was BIG "+sig.seq.nextBig+" / SMALL "+sig.seq.nextSmall:"")+"\nColour: "+sig.color+" ("+sig.colorAgree.toFixed(1)+"%) · Numbers: "+sig.numbers.join(", ")+"\nWin resets to Level 1, loss moves up a level (higher level = higher risk). Agreement is model consensus, not a guaranteed win — results are random.";
+  }
+  return "🧠 Muse AI · WinGo "+state.dur+" · পিরিয়ড "+period+"\nলেভেল: "+(sig.cooldownRem>0?("COOLDOWN (আরও "+sig.cooldownRem+" পিরিয়ড SKIP, তারপর Level 1)"):("Level "+sig.level+"/4 · ×"+sig.mult+" unit · Gate "+sig.gate+"%"))+"\nMuse AI সিগন্যাল: "+(sig.skip?("SKIP — "+(sig.skipReason==="cooldown"?"কুলডাউন চলছে":"Agreement Gate-এর নিচে")+" (lean "+sig.size+"), এই পিরিয়ড বাদ দিন"):sig.size)+" · Agreement "+sig.agree.toFixed(1)+"% · Method confirm "+sig.confirm+"/"+sig.confirmTotal+(sig.seq?"\nSequence-"+sig.seq.k+": এই প্যাটার্ন আগে "+sig.seq.matches+" বার, পরেরটা BIG "+sig.seq.nextBig+" / SMALL "+sig.seq.nextSmall:"")+"\nকালার: "+sig.color+" ("+sig.colorAgree.toFixed(1)+"%) · নম্বর: "+sig.numbers.join(", ")+"\nজিতলে Level 1, হারলে পরের Level (Level বাড়লে ঝুঁকিও বাড়ে)। Agreement মানে মডেল ঐকমত্য — জয়ের গ্যারান্টি নয়, রেজাল্ট র‍্যান্ডম।";
+}
+
+/* ================= voice ================= */
+function pickVoice(lang){
+  if(!("speechSynthesis" in window)) return null;
+  var voices=window.speechSynthesis.getVoices()||[];
+  var want=lang==="bn"?["bn-BD","bn-IN","bn"]:["en-US","en-GB","en"];
+  for(var i=0;i<want.length;i++){
+    for(var j=0;j<voices.length;j++)
+      if(voices[j].lang && voices[j].lang.toLowerCase().indexOf(want[i].toLowerCase())===0) return voices[j];
+  }
+  return null;
+}
+function speak(text,lang){
+  if(!state.sound || !("speechSynthesis" in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text.replace(/[✅❌⚠️⏳🎯📊🔌✨]/g,""));
+    u.lang=lang==="bn"?"bn-BD":"en-US";
+    var v=pickVoice(lang); if(v) u.voice=v;
+    u.rate=0.98;
+    u.onstart=function(){ $("mascot").classList.add("speaking"); };
+    u.onend=u.onerror=function(){ $("mascot").classList.remove("speaking"); };
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function say(text,lang,voice){
+  state.lastAnswer=text; state.lastAnswerLang=lang;
+  $("bubbleText").textContent=text;
+  $("bubbleLang").textContent=lang==="bn"?"বাংলা":"English";
+  if(voice && state.interacted) speak(text,lang);
+}
+
+/* ---------- small toast: WIN / LOSS / copy (replaces, never stacks) ---------- */
+var toastTimer=null;
+function showToast(text,kind){
+  var el=$("toast"); if(!el) return;
+  el.textContent=text;
+  el.className="toast show "+(kind||"info");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ el.className="toast "+(kind||"info"); },3000);
+}
+
+/* ---------- auto voice: speak each NEW signal once per issue ---------- */
+function bnDigits(str){
+  var d={"0":"০","1":"১","2":"২","3":"৩","4":"৪","5":"৫","6":"৬","7":"৭","8":"৮","9":"৯"};
+  return String(str).split("").map(function(c){ return d[c]||c; }).join(" ");
+}
+function signalVoiceText(sig,lang){
+  var tail=state.manual.active?String(state.manual.period):String(sig.issue).slice(-3);
+  var prefix="";
+  if(state.settleVoiceKind==="win") prefix=lang==="en"?"Win! ":"উইন হয়েছে! ";
+  else if(state.settleVoiceKind==="loss") prefix=lang==="en"?"Loss. ":"লস হয়েছে। ";
+  state.settleVoiceKind=null;
+  var lvlBn=["","এক","দুই","তিন","চার"][sig.level]||sig.level;
+  if(sig.skip){
+    if(sig.skipReason==="cooldown"){
+      return prefix+(lang==="en"
+        ? "Cooldown. Skip this period. "+sig.cooldownRem+" periods left, then level one."
+        : "কুলডাউন চলছে। এই পিরিয়ড স্কিপ করুন। আরও "+bnDigits(sig.cooldownRem)+" পিরিয়ড, তারপর লেভেল এক।");
+    }
+    return prefix+(lang==="en"
+      ? "Muse AI. New period ending "+tail.split("").join(" ")+". Level "+sig.level+". Skip this period, agreement is below the gate."
+      : "মিউজ এ আই। নতুন পিরিয়ড "+bnDigits(tail)+"। লেভেল "+lvlBn+"। এই পিরিয়ড স্কিপ করুন, এগ্রিমেন্ট গেটের নিচে।");
+  }
+  var sizeBn=sig.size==="BIG"?"বিগ":"স্মল";
+  var colorBn=sig.color==="GREEN"?"গ্রিন":"রেড";
+  var numsBn=sig.numbers.map(function(n){ return bnDigits(n); }).join(", ");
+  return prefix+(lang==="en"
+    ? "Muse AI signal. Level "+sig.level+". Period ending "+tail.split("").join(" ")+". "+sig.size+", "+sig.color+". Numbers "+sig.numbers.join(", ")+". Agreement "+Math.round(sig.agree)+" percent."
+    : "মিউজ এ আই সিগন্যাল। লেভেল "+lvlBn+"। পিরিয়ড "+bnDigits(tail)+"। "+sizeBn+", "+colorBn+"। নম্বর "+numsBn+"। এগ্রিমেন্ট "+bnDigits(Math.round(sig.agree))+" পারসেন্ট।");
+}
+function maybeAnnounceSignal(sig){
+  if(!sig) return;
+  if(!state.manual.active && !state.conn.ok) return; /* never announce stale cached as new */
+  var key=sig.dur+":"+(state.manual.active?"M"+state.manual.period:sig.issue);
+  if(state.lastVoicedKey===key) return; /* once per issue, not every 3s sync */
+  state.lastVoicedKey=key;
+  var lang=state.langMode==="en"?"en":"bn";
+  say(signalText(sig,lang),lang,false);
+  if(!state.voiceAnnounce || !state.sound){ state.settleVoiceKind=null; return; }
+  var text=signalVoiceText(sig,lang);
+  if(!state.interacted){
+    /* browsers block speech before first tap: queue latest only */
+    state.pendingVoice={text:text,lang:lang,key:key,at:Date.now()};
+    return;
+  }
+  speak(text,lang); /* speak() cancels any pending utterance first */
+}
+function flushPendingVoice(){
+  var pv=state.pendingVoice;
+  state.pendingVoice=null;
+  if(!pv || !state.voiceAnnounce || !state.sound) return;
+  if(Date.now()-pv.at>25000) return; /* stale signal: stay silent */
+  var sig=computeSignal();
+  var key=sig?sig.dur+":"+(state.manual.active?"M"+state.manual.period:sig.issue):null;
+  if(key!==pv.key) return;
+  speak(pv.text,pv.lang);
+}
+function renderVoiceToggle(){
+  var b=$("voiceToggleBtn"); if(!b) return;
+  b.textContent=state.voiceAnnounce?"🔊 Auto Voice ON":"🔇 Auto Voice OFF";
+  b.className="btn "+(state.voiceAnnounce?"voice-on":"voice-off");
+  b.setAttribute("aria-pressed",state.voiceAnnounce?"true":"false");
+}
+
+/* ---------- signal copy system ---------- */
+function signalCopyText(sig){
+  var period=state.manual.active?("Manual #"+state.manual.period):(sig.issue+" ("+shortIssue(sig.issue)+")");
+  return SYS.templates.copyHeader+"\n"
+    +"Mode: WinGo "+state.dur+"\n"
+    +"Period: "+period+"\n"
+    +"Level: "+(sig.cooldownRem>0?("COOLDOWN ("+sig.cooldownRem+" left)"):(sig.level+"/4 · x"+sig.mult+" unit · Gate "+sig.gate+"%"))+"\n"
+    +"Muse AI Signal: "+(sig.skip?("SKIP ("+(sig.skipReason==="cooldown"?"cooldown":"below gate")+", lean "+sig.size+")"):sig.size)+" / "+sig.color+"\n"
+    +"Method confirm: "+sig.confirm+"/"+sig.confirmTotal+(sig.seq?" · Sequence-"+sig.seq.k+" matches "+sig.seq.matches+" (next BIG "+sig.seq.nextBig+" / SMALL "+sig.seq.nextSmall+")":"")+"\n"
+    +"Numbers: "+sig.numbers.join(", ")+"\n"
+    +"Agreement: "+sig.agree.toFixed(1)+"%\n"
+    +"Time: "+fmtTime(new Date())+"\n"
+    +SYS.templates.copyFooter;
+}
+function copyTextFallback(text){
+  var ta=document.createElement("textarea");
+  ta.value=text;
+  ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta);
+  ta.select();
+  var ok=false;
+  try{ ok=document.execCommand("copy"); }catch(e){}
+  if(ta.remove) ta.remove();
+  return ok;
+}
+function copySignal(){
+  var sig=computeSignal();
+  if(!sig){ showToast("সিগন্যাল এখনো তৈরি হয়নি ⏳","info"); return; }
+  var text=signalCopyText(sig);
+  function done(){ showToast("কপি হয়েছে ✅","info"); }
+  function fail(){ showToast("কপি হয়নি — আবার চাপুন","loss"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){
+      if(copyTextFallback(text)) done(); else fail();
+    });
+  }else if(copyTextFallback(text)) done();
+  else fail();
+}
+
+/* ================= chat AI ================= */
+function detectLang(text){
+  if(state.langMode==="bn") return "bn";
+  if(state.langMode==="en") return "en";
+  return /[\u0980-\u09FF]/.test(text)?"bn":"en";
+}
+function analysisText(sig,lang){
+  var nums=numsChrono(state.dur);
+  if(!sig) return signalText(null,lang);
+  if(lang==="en"){
+    return "Market analysis (WinGo "+state.dur+", "+sig.dataLen+" draws): last 30 → BIG "+sig.last30big+", SMALL "+(30-sig.last30big)+"; GREEN side "+sig.last30green+", RED side "+(30-sig.last30green)+". Current streak: "+sig.streak.side+" × "+sig.streak.len+". Strongest Muse AI methods: "+sig.votes.slice(0,3).map(function(v){return v.name;}).join(", ")+".\n"+signalText(sig,"en");
+  }
+  return "মার্কেট অ্যানালাইসিস (WinGo "+state.dur+", "+sig.dataLen+"টি ড্র): শেষ ৩০টিতে BIG "+sig.last30big+" বার, SMALL "+(30-sig.last30big)+" বার; GREEN সাইড "+sig.last30green+" বার, RED সাইড "+(30-sig.last30green)+" বার। বর্তমান স্ট্রিক: "+sig.streak.side+" × "+sig.streak.len+"। শক্তিশালী Muse AI মেথড: "+sig.votes.slice(0,3).map(function(v){return v.name;}).join(", ")+"।\n"+signalText(sig,"bn");
+}
+function answerQuery(raw){
+  var text=(raw||"").trim();
+  if(!text) return;
+  state.interacted=true;
+  var lang=detectLang(text);
+  var q=text.toLowerCase();
+  var sig=computeSignal();
+  var nums=numsChrono(state.dur);
+  function has(){ for(var i=0;i<arguments.length;i++) if(q.indexOf(arguments[i])>=0) return true; return false; }
+  var ans;
+  if(has("রিস্ক","risk","মানি ম্যানেজ","টাকা","লস","loss","martingale","ডাবল")){
+    ans=lang==="en"
+      ? "Risk management: WinGo results are fully random — no signal or level can guarantee a win. The Level 1-4 system is loss-control only: win resets to Level 1, loss moves up (x2/x4/x8 = that many times more money at risk), and after a Level 4 loss it STOPs for a 3-period cooldown. Never go beyond Level 4, keep the unit small, set a daily stop-loss, and skip any period below your level gate."
+      : "রিস্ক ম্যানেজমেন্ট: WinGo-র রেজাল্ট সম্পূর্ণ র‍্যান্ডম — কোনো সিগন্যাল বা Level-ই জয়ের গ্যারান্টি দিতে পারে না। Level 1–4 সিস্টেম শুধু loss-control: জিতলে Level 1, হারলে পরের Level (×2/×4/×8 মানে তত গুণ টাকা ঝুঁকিতে), আর Level 4-এ হারলে ৩ পিরিয়ড STOP/cooldown। Level 4-এর বেশি কখনো যাবেন না, ইউনিট ছোট রাখুন, দৈনিক stop-loss ঠিক করুন, আর Level Gate-এর নিচে Agreement হলে পিরিয়ড স্কিপ করুন।";
+  }else if(has("কেন","why","কারণ","reason")){
+    ans=!sig?signalText(null,lang):(lang==="en"
+      ? "Why this signal? Last 10 draws had BIG "+sig.last10big+" times; current streak is "+sig.streak.side+" × "+sig.streak.len+". Strongest Muse AI methods: "+sig.votes.slice(0,3).map(function(v){return v.name+" ("+(v.p>=0.5?"BIG":"SMALL")+" "+Math.round(Math.max(v.p,1-v.p)*100)+"%)";}).join(", ")+". Muse AI backtest-weighted agreement of 5 methods is "+sig.agree.toFixed(1)+"% — pattern analysis only, results stay random."
+      : "কেন এই সিগন্যাল? শেষ ১০ ড্রতে BIG এসেছে "+sig.last10big+" বার; এখন "+sig.streak.side+" স্ট্রিক × "+sig.streak.len+"। শক্তিশালী Muse AI মেথড: "+sig.votes.slice(0,3).map(function(v){return v.name+" ("+(v.p>=0.5?"BIG":"SMALL")+" "+Math.round(Math.max(v.p,1-v.p)*100)+"%)";}).join(", ")+"। Muse AI-এর ৫ মেথডের backtest-weighted ঐকমত্য "+sig.agree.toFixed(1)+"% — এটি শুধু প্যাটার্ন অ্যানালাইসিস, রেজাল্ট র‍্যান্ডমই থাকে।");
+  }else if(has("নম্বর","number","সংখ্যা","কোনটা আসবে")){
+    ans=!sig?signalText(null,lang):(lang==="en"
+      ? "Most likely numbers for period "+shortIssue(sig.issue)+": "+sig.numbers.join(", ")+" — aligned with the "+sig.size+" / "+sig.color+" lean, recent frequency, transitions and due-gap. Number prediction is the riskiest part; treat it as a hint only."
+      : "পিরিয়ড "+shortIssue(sig.issue)+"-এর সম্ভাব্য নম্বর: "+sig.numbers.join(", ")+" — "+sig.size+" / "+sig.color+" lean, সাম্প্রতিক frequency, transition ও due-gap মিলিয়ে বাছাই করা। নম্বর প্রেডিকশন সবচেয়ে ঝুঁকিপূর্ণ অংশ, শুধু হিন্ট হিসেবে নিন।");
+  }else if(has("কালার","color","colour","রঙ","red","green","লাল","সবুজ")){
+    ans=!sig?signalText(null,lang):(lang==="en"
+      ? "Colour signal: "+sig.color+" with "+sig.colorAgree.toFixed(1)+"% agreement (GREEN vote "+Math.round(sig.pGreen*100)+"%). Odd numbers are green side, even are red side; 0 is red/violet and 5 is green/violet."
+      : "কালার সিগন্যাল: "+sig.color+", Agreement "+sig.colorAgree.toFixed(1)+"% (GREEN ভোট "+Math.round(sig.pGreen*100)+"%)। বিজোড় নম্বর সবুজ সাইড, জোড় লাল সাইড; 0 লাল/বেগুনি, 5 সবুজ/বেগুনি।");
+  }else if(has("অ্যানালাইসিস","analysis","মার্কেট","market","ট্রেন্ড","trend","চার্ট")){
+    ans=analysisText(sig,lang);
+  }else if(has("হিস্ট্রি","history","শেষ রেজাল্ট","আগের","last result","রেজাল্ট")){
+    var last=nums.slice(-10).reverse();
+    ans=last.length?(lang==="en"
+      ? "Last 10 results (newest first): "+last.map(function(n){return n+"("+(isBig(n)?"B":"S")+")";}).join(" ")+"\n"+signalText(sig,"en")
+      : "শেষ ১০টি রেজাল্ট (নতুন → পুরনো): "+last.map(function(n){return n+"("+(isBig(n)?"BIG":"SMALL")+")";}).join(" ")+"\n"+signalText(sig,"bn"))
+      : signalText(null,lang);
+  }else if(has("সময়","time","কয়টা","ঘড়ি")){
+    var now=new Date();
+    ans=lang==="en"
+      ? "It is "+now.toLocaleTimeString("en-US")+" now. Next WinGo "+state.dur+" period ends in "+$("countdown").textContent+"."
+      : "এখন সময় "+now.toLocaleTimeString("bn-BD")+"। পরের WinGo "+state.dur+" পিরিয়ড শেষ হতে বাকি "+$("countdown").textContent+"।";
+  }else if(has("জোক","joke","মজার","হাসি","কৌতুক")){
+    ans=lang==="en"
+      ? "Why did the clock go to the doctor? Because it was feeling run-down! 😄 Now, want the next signal?"
+      : "ঘড়ি ডাক্তারের কাছে গেল কেন? কারণ তার সময় খারাপ যাচ্ছিল! 😄 এবার বলুন, পরের সিগন্যাল দেব?";
+  }else if(has("কী করতে পারো","কি করতে পারো","what can you","সাহায্য","help","ফিচার")){
+    ans=lang==="en"
+      ? "I am Muse AI. I analyse live WinGo history (30S/1M/3M/5M — all modes load on open) with sequence matching, Markov transitions, multi-window balance and streak/due analysis, backtest-weighted, and give BIG/SMALL + RED/GREEN signals every period (or SKIP with a reason), top numbers, market analysis and risk advice — by text or voice, in Bangla or English. Ask: 'next signal', 'market analysis', 'why this signal?'"
+      : "আমি Muse AI। লাইভ WinGo হিস্ট্রি (30S/1M/3M/5M — খুললেই সব মোড লোড হয়) Sequence match, Markov, Multi-window balance ও Streak/Due দিয়ে backtest-weighted অ্যানালাইসিস করে প্রতি পিরিয়ডে BIG/SMALL ও RED/GREEN সিগন্যাল (অথবা কারণসহ SKIP), সম্ভাব্য নম্বর, মার্কেট অ্যানালাইসিস আর রিস্ক পরামর্শ দিই — লেখা বা ভয়েসে, বাংলা বা ইংরেজিতে। জিজ্ঞেস করুন: 'পরের সিগন্যাল দাও', 'মার্কেট অ্যানালাইসিস করো', 'কেন এই সিগন্যাল?'";
+  }else if(has("সালাম","হ্যালো","hello","hi","হাই","আসসালামু","কেমন আছো","কেমন আছেন")){
+    ans=(lang==="en"?"Hello! I am Muse AI, your WinGo pattern analyst. ":"আসসালামু আলাইকুম! আমি Muse AI, আপনার WinGo প্যাটার্ন অ্যানালিস্ট। ")+signalText(sig,lang);
+  }else if(has("সিগন্যাল","signal","প্রেডিকশন","prediction","পরের","next","big","small","বিগ","স্মল")){
+    ans=signalText(sig,lang);
+  }else{
+    ans=analysisText(sig,lang);
+  }
+  say(ans,lang,true);
+}
+/* ================= controls ================= */
+document.querySelectorAll(".tab").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    state.interacted=true;
+    document.querySelectorAll(".tab").forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.dur=btn.getAttribute("data-dur");
+    state.conn=connOf(state.dur);           /* this mode's own conn state */
+    state.signal=state.signalByDur[state.dur]||null;
+    state.offlineAnnounced=!!state.conn.ok;
+    clearRetry();
+    if(!hist(state.dur).length) loadCache(state.dur);
+    if(!state.conn.ok) state.conn.cached=hist(state.dur).length>0;
+    renderAll(true);                        /* instant from preloaded cache */
+    if(!state.manual.active){
+      var age=state.conn.lastSync?(Date.now()-state.conn.lastSync.getTime()):Infinity;
+      if(state.conn.ok && age<10000){
+        queueDeep(state.dur,true);          /* fresh already: deep history first */
+      }else{
+        syncMode(state.dur,true);           /* background refresh, UI never waits */
+        if(!state.conn.ok) scheduleRetry();
+      }
+    }
+  });
+});
+document.querySelectorAll("#chips .chip").forEach(function(chip){
+  chip.addEventListener("click",function(){ answerQuery(chip.textContent); });
+});
+$("sendBtn").addEventListener("click",function(){
+  var v=$("chatInput").value; $("chatInput").value=""; answerQuery(v);
+});
+$("chatInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){ var v=$("chatInput").value; $("chatInput").value=""; answerQuery(v); }
+});
+document.querySelectorAll("#langToggle button").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    state.interacted=true;
+    document.querySelectorAll("#langToggle button").forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.langMode=btn.getAttribute("data-lang");
+    fbSyncState();
+    $("chatInput").placeholder=state.langMode==="en"?"Ask a question…":"প্রশ্ন লিখুন…";
+    if(state.langMode==="en") say("Language set to English. Ask me for the next signal or a market analysis.","en",true);
+    else if(state.langMode==="bn") say("ভাষা বাংলা সেট হয়েছে। পরের সিগন্যাল বা মার্কেট অ্যানালাইসিস জানতে চান?","bn",true);
+    else say("Auto ভাষা চালু — বাংলা লিখলে বাংলায়, English লিখলে English-এ উত্তর দেব।","bn",true);
+  });
+});
+$("soundBtn").addEventListener("click",function(){
+  state.interacted=true;
+  state.sound=!state.sound;
+  fbSyncState();
+  $("soundBtn").textContent=state.sound?"🔊":"🔇";
+  if(!state.sound && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  $("mascot").classList.remove("speaking");
+  if(state.sound) flushPendingVoice();
+});
+$("copySignalBtn").addEventListener("click",function(){
+  state.interacted=true;
+  copySignal();
+});
+$("voiceToggleBtn").addEventListener("click",function(){
+  state.interacted=true;
+  state.voiceAnnounce=!state.voiceAnnounce;
+  LS.set("voiceAnnounce",state.voiceAnnounce);
+  fbSyncState();
+  renderVoiceToggle();
+  showToast(state.voiceAnnounce?"🔊 Auto Voice ON":"🔇 Auto Voice OFF","info");
+  if(state.voiceAnnounce) flushPendingVoice();
+  else if("speechSynthesis" in window) window.speechSynthesis.cancel();
+});
+$("replayBtn").addEventListener("click",function(){
+  state.interacted=true;
+  if(state.lastAnswer) speak(state.lastAnswer,state.lastAnswerLang);
+});
+$("stopBtn").addEventListener("click",function(){
+  state.interacted=true;
+  if("speechSynthesis" in window) window.speechSynthesis.cancel();
+  $("mascot").classList.remove("speaking");
+});
+$("speakSignalBtn").addEventListener("click",function(){
+  state.interacted=true;
+  var lang=state.langMode==="en"?"en":"bn";
+  var txt=signalText(computeSignal(),lang);
+  say(txt,lang,true);
+});
+$("retryBtn").addEventListener("click",function(){
+  state.interacted=true;
+  state.manual.active=false;
+  state.offlineAnnounced=false;
+  clearRetry();
+  rememberedPath=null; LS.set("path",null); /* retry always starts Direct-first */
+  state.conn.paths={}; state.conn.lastError=""; state.conn.failStreak=0;
+  if(deepState[state.dur]) deepState[state.dur].done=false;
+  say("সব মোডে (30S/1M/3M/5M) আবার API-তে কানেক্ট করার চেষ্টা করছি (Direct পাথ থেকে শুরু)…","bn",false);
+  preloadAllModes();
+  if(fb.queue.length&&fb.ready) fbScheduleFlush(0);
+  else if(!fb.loading&&fb.status==="offline"){
+    fb.localUpdatedAtAtLoad=LS.get("fbLocalUpdatedAt",0)||0;
+    fb.ready=false; fbLoadInitial();
+  }
+});
+$("fbSaveSystemBtn").addEventListener("click",function(){
+  state.interacted=true;
+  fbSaveSystemToFirebase();
+});
+/* ===== Frame 1 Signal/AI · Frame 2 Game (lazy iframe, state untouched) ===== */
+var gameLoaded=false, gameTimer=null, frameScroll={signal:0,game:0};
+function armGameBlockedTimer(){
+  if(gameTimer) clearTimeout(gameTimer);
+  gameTimer=setTimeout(function(){ if(!gameLoaded) $("gameBlocked").hidden=false; },12000);
+}
+function loadGameFrame(){
+  var frame=$("gameFrame");
+  if(frame.getAttribute("src")) return; /* lazy: load only on first Frame-2 open */
+  frame.setAttribute("src",frame.getAttribute("data-src"));
+  armGameBlockedTimer();
+}
+function switchFrame(name){
+  if(name!=="signal" && name!=="game") return;
+  if(state.frame===name){ if(name==="game") loadGameFrame(); return; }
+  frameScroll[state.frame]=window.scrollY||0;
+  state.frame=name;
+  $("frameSignal").hidden = name!=="signal";
+  $("frameGame").hidden = name!=="game";
+  document.querySelectorAll(".frame-tab").forEach(function(b){
+    var on=b.getAttribute("data-frame")===name;
+    b.classList.toggle("active",on);
+    b.setAttribute("aria-selected",on?"true":"false");
+  });
+  document.body.classList.toggle("game-open",name==="game"); /* pause mascot loops + lock bg scroll */
+  if(name==="game") loadGameFrame(); /* full-screen overlay: no page scroll involved */
+  else window.scrollTo(0,frameScroll.signal||0);
+  /* switching frames never resets signal/voice/settle state or refetches */
+}
+document.querySelectorAll(".frame-tab").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    state.interacted=true;
+    switchFrame(btn.getAttribute("data-frame"));
+  });
+});
+$("gameBackBtn").addEventListener("click",function(){ state.interacted=true; switchFrame("signal"); });
+$("gameFrame").addEventListener("load",function(){
+  var frame=$("gameFrame");
+  if(!frame.getAttribute("src")) return;
+  /* X-Frame-Options/CSP blocks can still fire load on a blank frame:
+     a blocked frame stays an accessible about:blank document, while a
+     real cross-origin game document is inaccessible (null/throws). */
+  try{
+    var doc=frame.contentDocument;
+    if(!doc || (doc.URL && doc.URL!=="about:blank")){ gameLoaded=true; $("gameBlocked").hidden=true; $("gameNote").hidden=true; if(gameTimer) clearTimeout(gameTimer); }
+  }catch(e){ gameLoaded=true; $("gameBlocked").hidden=true; $("gameNote").hidden=true; if(gameTimer) clearTimeout(gameTimer); }
+
+});
+$("gameReload").addEventListener("click",function(){
+  state.interacted=true;
+  var frame=$("gameFrame");
+  gameLoaded=false; $("gameBlocked").hidden=true; $("gameNote").hidden=false;
+  frame.setAttribute("src","about:blank");
+  setTimeout(function(){
+    frame.setAttribute("src",frame.getAttribute("data-src"));
+    armGameBlockedTimer();
+  },60);
+});
+$("manualToggle").addEventListener("click",function(){
+  var box=$("manualBox");
+  box.hidden=!box.hidden;
+  if(!box.hidden) box.scrollIntoView({behavior:"smooth",block:"center"});
+});
+$("manualLoad").addEventListener("click",function(){
+  state.interacted=true;
+  var digits=($("manualInput").value.match(/[0-9]/g)||[]).map(function(d){ return parseInt(d,10); });
+  if(digits.length<20){
+    say("Manual মোডের জন্য অন্তত ২০টি নম্বর লাগবে — আপনি দিয়েছেন "+digits.length+"টি। শেষের ২০+ রেজাল্ট পুরনো → নতুন ক্রমে পেস্ট করুন।","bn",true);
+    return;
+  }
+  state.manual.active=true;
+  clearRetry();
+  state.manual.nums=digits.slice(-600);
+  state.manual.period=1;
+  state.signal=null; delete state.signalByDur[state.dur];
+  renderAll(true);
+});
+(function buildDigitPad(){
+  var pad=$("digitPad");
+  for(var d=0;d<=9;d++){
+    (function(n){
+      var b=document.createElement("button");
+      b.textContent=n; b.setAttribute("aria-label","রেজাল্ট "+n);
+      b.addEventListener("click",function(){
+        state.interacted=true;
+        if(!state.manual.active){
+          say("আগে Manual ডেটা চালু করুন (অন্তত ২০টি নম্বর পেস্ট করে 'Manual ডেটা চালু করুন' চাপুন), তারপর নতুন রেজাল্ট এখানে যোগ করুন।","bn",true);
+          return;
+        }
+        var sig=computeSignal();
+        var actual=isBig(n)?"BIG":"SMALL";
+        var msg;
+        if(sig){
+          var esM=engineStatsOf(state.dur);
+          if(actual===sig.size) esM.muse.pass++; else esM.muse.fail++;
+          saveEngineStats();
+        }
+        if(sig && !sig.skip){
+          if(!state.stats[state.dur]) state.stats[state.dur]={pass:0,fail:0};
+          var wonM=(actual===sig.size);
+          if(wonM){ state.stats[state.dur].pass++; engineStatsOf(state.dur).final.pass++; }
+          else{ state.stats[state.dur].fail++; engineStatsOf(state.dur).final.fail++; }
+          LS.set("stats",state.stats); saveEngineStats();
+          var transM=applyLevelResult(state.dur,wonM,state.manual.period,true);
+          showToast("Period -"+state.manual.period+(wonM?" WIN ✅":(" LOSS · "+(transM.cooldown?"COOLDOWN ⛔":"Level "+transM.lvl))),wonM?"win":"loss");
+          if(wonM && navigator.vibrate) try{ navigator.vibrate(80); }catch(e){}
+          msg="রেজাল্ট "+n+" ("+actual+") — Muse AI সিগন্যাল ছিল "+sig.size+" (Level "+sig.level+"), তাই "+(wonM?"✅ PASS — Level 1-এ রিসেট":("❌ FAIL — "+(transM.cooldown?"৩ পিরিয়ড COOLDOWN (STOP), তারপর Level 1":"এবার Level "+transM.lvl)))+"।";
+        }else{
+          if(sig && sig.skipReason==="cooldown"){
+            var lsM=levelState(state.dur);
+            lsM.cooldownLeft=Math.max(0,lsM.cooldownLeft-1);
+            if(lsM.cooldownLeft===0) lsM.lvl=1;
+            saveLevel();
+          }
+          msg="রেজাল্ট "+n+" ("+actual+") যোগ হলো"+(sig&&sig.skip?" — SKIP ছিল, PASS/FAIL ও Level বদলায়নি।":"।");
+        }
+        state.manual.nums.push(n);
+        state.manual.period++;
+        state.signal=null; delete state.signalByDur[state.dur];
+        var next=computeSignal();
+        if(next) state.lastVoicedKey=next.dur+":M"+state.manual.period; /* combined msg speaks once */
+        fbSyncState(); /* manual Level/stats -> Firebase */
+        renderAll(false);
+        say(msg+"\n"+signalText(next,"bn"),"bn",state.voiceAnnounce);
+      });
+      pad.appendChild(b);
+    })(d);
+  }
+})();
+
+/* ================= speech recognition ================= */
+var recognition=null, listening=false;
+$("micBtn").addEventListener("click",function(){
+  state.interacted=true;
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    say("দুঃখিত, এই ব্রাউজারে ভয়েস ইনপুট সাপোর্ট করে না। Chrome ব্রাউজারে খুলুন, অথবা নিচে লিখে প্রশ্ন করুন।","bn",true);
+    return;
+  }
+  if(listening && recognition){ recognition.stop(); return; }
+  recognition=new SR();
+  recognition.lang=state.langMode==="en"?"en-US":"bn-BD";
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  recognition.onstart=function(){
+    listening=true;
+    $("micBtn").classList.add("listening");
+    $("mascot").classList.add("listening");
+    $("micStatus").textContent="🎙️ শুনছি… বলুন";
+  };
+  recognition.onresult=function(e){
+    var transcript=e.results[0][0].transcript;
+    $("micStatus").textContent="";
+    answerQuery(transcript);
+  };
+  recognition.onerror=function(e){
+    $("micStatus").textContent="";
+    if(e.error==="not-allowed"||e.error==="service-not-allowed")
+      say("মাইক্রোফোনের অনুমতি পাওয়া যায়নি। ব্রাউজার সেটিংসে মাইক্রোফোন Allow করুন, অথবা লিখে প্রশ্ন করুন।","bn",false);
+    else if(e.error!=="aborted")
+      say("ভয়েস শোনা যায়নি ("+e.error+")। আবার চেষ্টা করুন অথবা লিখে প্রশ্ন করুন।","bn",false);
+  };
+  recognition.onend=function(){
+    listening=false;
+    $("micBtn").classList.remove("listening");
+    $("mascot").classList.remove("listening");
+    if($("micStatus").textContent.indexOf("শুনছি")>=0) $("micStatus").textContent="";
+  };
+  try{ recognition.start(); }catch(e){}
+});
+
+/* ================= countdown + auto sync ================= */
+function tickCountdown(){
+  var durSec=DURATIONS[state.dur];
+  var nowSec=Math.floor(Date.now()/1000);
+  var remain=durSec-(nowSec%durSec);
+  var m=Math.floor(remain/60), s=remain%60;
+  var txt=(m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+  var el=$("countdown");
+  if(el.textContent!==txt) el.textContent=txt; /* DOM write only on change */
+}
+setInterval(tickCountdown,1000); tickCountdown();
+document.addEventListener("visibilitychange",function(){
+  document.body.classList.toggle("anim-paused",document.hidden);
+});
+function firstInteraction(){
+  if(state.interacted) return;
+  state.interacted=true;
+  flushPendingVoice();
+}
+document.addEventListener("pointerdown",firstInteraction,{passive:true});
+document.addEventListener("keydown",firstInteraction);
+/* Current mode: sync page 1 every 3s. Other modes: one per 7s in
+   rotation (each about every 21s) — lighter on CPU/battery, and their
+   pending signals still settle in the background. Offline current
+   mode: scheduleRetry() retries direct-first every 5s instead. */
+setInterval(function(){ if(!state.manual.active && state.conn.ok) syncNow(false); },3000);
+var rotateIdx=0;
+setInterval(function(){
+  if(state.manual.active || document.hidden) return;
+  var others=MODES.filter(function(m){ return m!==state.dur; });
+  var m=others[rotateIdx++%others.length];
+  syncMode(m,false);
+},7000);
+
+/* ================= init ================= */
+(function init(){
+  renderVoiceToggle();
+  MODES.forEach(function(m){ loadCache(m); connOf(m).cached=hist(m).length>0; });
+  var hadCache=hist(state.dur).length>0;
+  renderAll(false);
+  if(ENV.isPreview){
+    say("⚠️ এটা Muse প্রিভিউ — এখানে লাইভ ডাটা আসবে না। HTML ফাইলটা ডাউনলোড করে Chrome-এ খুলুন।","bn",false);
+  }else if(hadCache){
+    say("ক্যাশড ডেটা ("+hist(state.dur).length+"টি ড্র"+(state.conn.cachedAt?", "+ageLabel(state.conn.cachedAt):"")+") দিয়ে শুরু করছি, লাইভ API-তে কানেক্ট হচ্ছে…","bn",false);
+  }
+  preloadAllModes(); /* 30S/1M/3M/5M page 1 in parallel, right on open */
+  fbInit(); /* Muse AI system + state from Firebase, parallel — never blocks signals */
+  if("speechSynthesis" in window) window.speechSynthesis.getVoices();
+})();
+</script>
+</body>
+</html>
