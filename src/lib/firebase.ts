@@ -64,12 +64,19 @@ export async function fbSettle<T>(p: Promise<T>): Promise<{ ok: true; value: T }
 }
 
 export function dedupePushQueue(queue: FbQueueItem[], item: FbQueueItem): FbQueueItem[] {
-  const next = queue.slice();
-  const idx = next.findIndex((x) => x.method === item.method && x.path === item.path);
-  if (idx >= 0) {
-    next[idx] = { ...next[idx], body: item.body, ts: item.ts };
-  } else {
+  let next = queue.slice();
+  if (item.method === 'DELETE') {
+    const prefix = `${item.path}/`;
+    next = next.filter((x) => x.path !== item.path && !x.path.startsWith(prefix));
     next.push(item);
+  } else {
+    next = next.filter((x) => !(x.method === 'DELETE' && x.path === item.path));
+    const idx = next.findIndex((x) => x.method === item.method && x.path === item.path);
+    if (idx >= 0) {
+      next[idx] = { ...next[idx], body: item.body, ts: item.ts };
+    } else {
+      next.push(item);
+    }
   }
   return next.length > 300 ? next.slice(-300) : next;
 }

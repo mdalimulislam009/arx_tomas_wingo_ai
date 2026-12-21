@@ -23,11 +23,12 @@ import { MODES, type Mode, type SignalHistoryRecord } from '../lib/types';
 
 interface HistoryViewProps {
   signalHistory: Record<string, Record<string, SignalHistoryRecord>>;
+  historyRev?: number;
   currentDur: Mode;
   onNotify: (msg: string, kind: 'info' | 'win' | 'loss' | 'warn') => void;
   onClearHistory: (scope: 'ALL' | Mode) => void;
   onDeleteHistoryItem: (mode: Mode, issue: string) => void;
-  onRemoveHistoryByStatus: (scope: 'ALL' | Mode, status: 'WIN' | 'LOSS' | 'PENDING') => void;
+  onRemoveHistoryByStatus: (scope: 'ALL' | Mode, status: 'ALL' | 'WIN' | 'LOSS' | 'PENDING' | 'SKIP') => void;
   onResetHistoryStats: (scope: 'ALL' | Mode) => void;
 }
 
@@ -41,6 +42,7 @@ function isNumberHit(r: SignalHistoryRecord): boolean {
 
 export const HistoryView: React.FC<HistoryViewProps> = ({
   signalHistory,
+  historyRev = 0,
   currentDur,
   onNotify,
   onClearHistory,
@@ -54,6 +56,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(40);
   const [manageOpen, setManageOpen] = useState(false);
+  const [manageScope, setManageScope] = useState<'ALL' | Mode>('ALL');
   const [confirmClear, setConfirmClear] = useState<'ALL' | Mode | null>(null);
 
   const allRecords = useMemo(() => {
@@ -74,7 +77,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       return issueCmp(b.issue, a.issue);
     });
     return out;
-  }, [signalHistory]);
+  }, [signalHistory, historyRev]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -153,17 +156,19 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     let win = 0;
     let loss = 0;
     let pending = 0;
+    let skips = 0;
     let total = 0;
     allRecords.forEach((r) => {
-      if (modeFilter !== 'ALL' && r.mode !== modeFilter) return;
+      if (manageScope !== 'ALL' && r.mode !== manageScope) return;
       total++;
       const res = r.result || 'PENDING';
       if (res === 'WIN') win++;
       else if (res === 'LOSS') loss++;
       else if (res === 'PENDING') pending++;
+      else skips++;
     });
-    return { win, loss, pending, total };
-  }, [allRecords, modeFilter]);
+    return { win, loss, pending, skips, total };
+  }, [allRecords, manageScope]);
 
   const handleExport = () => {
     if (!filtered.length) {
@@ -184,14 +189,17 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         return `${r.mode} ${shortIssue(r.issue)} · ${r.prediction} [${ownTwo}] → ${r.actualNum ?? '—'} (${r.result || 'PENDING'})`;
       })
       .join('\n');
-    const report = [
+    const reportLines = [
       `ARX TOMAS AI — Signal Ledger Summary (${modeFilter})`,
       `Win Rate: ${accText} · W/L: ${summary.wins}/${summary.losses}`,
       `Own 2-Number Hit Rate: ${numText} (${summary.numHits}/${summary.settledWithActual})`,
-      `Skipped: ${summary.skips} · Pending: ${summary.pending}`,
+      summary.skips > 0
+        ? `Pending: ${summary.pending} · Legacy Skips: ${summary.skips}`
+        : `Pending: ${summary.pending}`,
       '──────────────────',
       latest || 'No recent records',
-    ].join('\n');
+    ];
+    const report = reportLines.join('\n');
 
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(report).then(
@@ -255,12 +263,31 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {manageOpen && (
         <div className="pro-card rounded-2xl border-rose-200 bg-rose-50/50 p-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200/70 pb-2.5">
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-slate-900">
-                Prediction History Status Removal ({modeFilter === 'ALL' ? 'All Modes' : `WinGo ${modeFilter}`})
+                History & Status Removal
               </span>
-              <span className="ml-2 font-mono-num text-[11px] text-slate-500">
-                {scopeCounts.total} records in scope
+              <div className="inline-flex items-center gap-1 rounded-lg border border-rose-200/80 bg-white p-0.5">
+                {(['ALL', ...MODES] as Array<'ALL' | Mode>).map((sc) => (
+                  <button
+                    key={`scope-${sc}`}
+                    type="button"
+                    onClick={() => {
+                      setManageScope(sc);
+                      setConfirmClear(null);
+                    }}
+                    className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+                      manageScope === sc
+                        ? 'bg-rose-600 text-white'
+                        : 'text-slate-600 hover:bg-rose-50 hover:text-rose-700'
+                    }`}
+                  >
+                    {sc === 'ALL' ? `All Modes (${allRecords.length})` : sc}
+                  </button>
+                ))}
+              </div>
+              <span className="font-mono-num text-[11px] text-slate-500">
+                {scopeCounts.total} in scope
               </span>
             </div>
             <button
@@ -277,7 +304,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
-              onClick={() => onRemoveHistoryByStatus(modeFilter, 'PENDING')}
+              type="button"
+              onClick={() => {
+                onRemoveHistoryByStatus(manageScope, 'PENDING');
+                setExpandedKey(null);
+              }}
               disabled={scopeCounts.pending === 0}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-700 hover:border-rose-300 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
             >
@@ -286,7 +317,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             </button>
 
             <button
-              onClick={() => onRemoveHistoryByStatus(modeFilter, 'LOSS')}
+              type="button"
+              onClick={() => {
+                onRemoveHistoryByStatus(manageScope, 'LOSS');
+                setExpandedKey(null);
+              }}
               disabled={scopeCounts.loss === 0}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45"
             >
@@ -295,7 +330,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             </button>
 
             <button
-              onClick={() => onRemoveHistoryByStatus(modeFilter, 'WIN')}
+              type="button"
+              onClick={() => {
+                onRemoveHistoryByStatus(manageScope, 'WIN');
+                setExpandedKey(null);
+              }}
               disabled={scopeCounts.win === 0}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 font-semibold text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-45"
             >
@@ -303,8 +342,23 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               Remove WIN ({scopeCounts.win})
             </button>
 
+            {scopeCounts.skips > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  onRemoveHistoryByStatus(manageScope, 'SKIP');
+                  setExpandedKey(null);
+                }}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 font-semibold text-amber-700 hover:bg-amber-50"
+              >
+                <MinusCircle className="h-3.5 w-3.5" />
+                Remove Legacy SKIP ({scopeCounts.skips})
+              </button>
+            )}
+
             <button
-              onClick={() => onResetHistoryStats(modeFilter)}
+              type="button"
+              onClick={() => onResetHistoryStats(manageScope)}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 font-semibold text-blue-700 hover:bg-blue-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -313,28 +367,35 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
             {confirmClear === null ? (
               <button
-                onClick={() => setConfirmClear(modeFilter)}
-                disabled={allRecords.length === 0}
+                type="button"
+                onClick={() => setConfirmClear(manageScope)}
+                disabled={manageScope === 'ALL' ? allRecords.length === 0 : scopeCounts.total === 0}
                 className="ml-auto inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 font-bold text-white shadow-xs hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Clear {modeFilter === 'ALL' ? 'All Modes' : `${modeFilter} Ledger`}
+                {manageScope === 'ALL' ? 'Clear All History & Statuses' : `Clear ${manageScope} History`}
               </button>
             ) : (
               <div className="ml-auto flex flex-wrap items-center gap-1.5">
                 {confirmClear !== 'ALL' && (
                   <button
-                    onClick={() => setConfirmClear('ALL')}
+                    type="button"
+                    onClick={() => {
+                      setManageScope('ALL');
+                      setConfirmClear('ALL');
+                    }}
                     className="min-h-[34px] rounded-lg border border-rose-200 bg-white px-2.5 font-semibold text-rose-700 hover:bg-rose-100"
                   >
                     Switch to All Modes
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={() => {
                     onClearHistory(confirmClear);
                     setConfirmClear(null);
                     setExpandedKey(null);
+                    setVisibleCount(40);
                     setManageOpen(false);
                   }}
                   className="min-h-[34px] rounded-lg bg-rose-700 px-3 font-bold text-white shadow-xs hover:bg-rose-800"
@@ -342,6 +403,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   Confirm Clear {confirmClear === 'ALL' ? 'All' : confirmClear}
                 </button>
                 <button
+                  type="button"
                   onClick={() => setConfirmClear(null)}
                   className="min-h-[34px] rounded-lg border border-slate-200 bg-white px-2.5 font-semibold text-slate-600 hover:bg-slate-50"
                 >
@@ -718,13 +780,27 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                                       : `No match (${ownTwo.join(', ')} vs ${r.actualNum})`}
                                   </div>
                                 </div>
-                                <div>
-                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                    Settled At
+                                <div className="flex items-end justify-between gap-2">
+                                  <div>
+                                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                      Settled At
+                                    </div>
+                                    <div className="mt-0.5 font-mono-num font-semibold text-slate-800">
+                                      {r.settledAt ? fmtTime(r.settledAt) : 'Awaiting draw'}
+                                    </div>
                                   </div>
-                                  <div className="mt-0.5 font-mono-num font-semibold text-slate-800">
-                                    {r.settledAt ? fmtTime(r.settledAt) : 'Awaiting draw'}
-                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setExpandedKey(null);
+                                      onDeleteHistoryItem(r.mode, r.issue);
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                    Remove
+                                  </button>
                                 </div>
                               </div>
                             </td>

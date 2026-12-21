@@ -189,6 +189,9 @@ export default function App() {
     engineStats: Record<string, EngineStats>;
     level: Record<string, LevelState>;
     signalHistory: Record<string, Record<string, SignalHistoryRecord>>;
+    historyRev: number;
+    dismissedIssues: Record<string, string[]>;
+    clearedAt: Record<string, number>;
     signalByDur: Partial<Record<Mode, SignalData>>;
     manual: { active: boolean; nums: number[]; period: number };
     rememberedPath: string | null;
@@ -250,6 +253,9 @@ export default function App() {
       engineStats: LS.get('engineStats', {}),
       level: LS.get('level', {}),
       signalHistory: LS.get('signalHistory', {}),
+      historyRev: 0,
+      dismissedIssues: LS.get('dismissedIssues', {}),
+      clearedAt: LS.get('clearedAt', {}),
       signalByDur: {},
       manual: { active: false, nums: [], period: 0 },
       rememberedPath: LS.get<string | null>('path', null),
@@ -493,16 +499,41 @@ export default function App() {
     fbQueueWrite('PUT', 'latestDevice', { deviceId: s.deviceId, updatedAt: t });
   }, [fbQueueWrite]);
 
+  const commitSignalHistory = () => {
+    const s = storeRef.current;
+    s.signalHistory = { ...s.signalHistory };
+    s.historyRev += 1;
+    LS.set('signalHistory', s.signalHistory);
+  };
+
+  const markDismissedIssue = (m: Mode, issue: string) => {
+    const s = storeRef.current;
+    const key = String(issue);
+    const list = s.dismissedIssues[m] || [];
+    if (!list.includes(key)) {
+      s.dismissedIssues[m] = [...list, key].slice(-120);
+    }
+  };
+
+  const isIssueDismissed = (m: Mode, issue: string, createdAt?: number): boolean => {
+    const s = storeRef.current;
+    const key = String(issue);
+    if ((s.dismissedIssues[m] || []).includes(key)) return true;
+    const cut = s.clearedAt[m] || 0;
+    if (cut > 0 && typeof createdAt === 'number' && createdAt > 0 && createdAt <= cut) return true;
+    return false;
+  };
+
   const pruneHistory = (m: Mode) => {
     const s = storeRef.current;
-    const box = s.signalHistory[m] || {};
+    const box = { ...(s.signalHistory[m] || {}) };
     const keys = Object.keys(box).sort(issueCmp);
     while (keys.length > FB_SIGNAL_CAP) {
       const old = keys.shift()!;
       delete box[old];
       fbQueueWrite('DELETE', `signals/${m}/${old}`);
     }
-    s.signalHistory[m] = box;
+    s.signalHistory = { ...s.signalHistory, [m]: box };
   };
 
   const buildHistoryRecord = (sig: SignalData, existing?: SignalHistoryRecord): SignalHistoryRecord => {
@@ -599,10 +630,13 @@ export default function App() {
           sig.chopRate = fresh.chopRate;
           sig.mirrorSignal = fresh.mirrorSignal;
         }
-        if (!s.signalHistory[m]) s.signalHistory[m] = {};
-        if (!s.signalHistory[m][issue]) {
-          s.signalHistory[m][issue] = buildHistoryRecord(sig);
-          LS.set('signalHistory', s.signalHistory);
+        if (!isIssueDismissed(m, issue)) {
+          const box = { ...(s.signalHistory[m] || {}) };
+          if (!box[issue]) {
+            box[issue] = buildHistoryRecord(sig);
+            s.signalHistory = { ...s.signalHistory, [m]: box };
+            commitSignalHistory();
+          }
         }
       } else {
         sig = computeFreshSignal(m, issue, nums, ls, cdRem, isManual, s.sys);
@@ -632,13 +666,16 @@ export default function App() {
           };
           LS.set('pending', s.pending);
           s.fb.sessionPending[m] = issue;
-          if (!s.signalHistory[m]) s.signalHistory[m] = {};
-          const rec = buildHistoryRecord(sig, s.signalHistory[m][issue]);
-          s.signalHistory[m][issue] = rec;
-          pruneHistory(m);
-          LS.set('signalHistory', s.signalHistory);
-          fbQueueWrite('PUT', `signals/${m}/${issue}`, rec);
-          fbQueueWrite('PUT', `latest/${m}`, rec);
+          if (!isIssueDismissed(m, issue)) {
+            const box = { ...(s.signalHistory[m] || {}) };
+            const rec = buildHistoryRecord(sig, box[issue]);
+            box[issue] = rec;
+            s.signalHistory = { ...s.signalHistory, [m]: box };
+            pruneHistory(m);
+            commitSignalHistory();
+            fbQueueWrite('PUT', `signals/${m}/${issue}`, rec);
+            fbQueueWrite('PUT', `latest/${m}`, rec);
+          }
           fbSyncState();
         }
       }
@@ -778,37 +815,40 @@ export default function App() {
       LS.set('engineStats', s.engineStats);
 
       if (s.fb.sessionPending[m] === String(pend.issue)) delete s.fb.sessionPending[m];
-      if (!s.signalHistory[m]) s.signalHistory[m] = {};
-      const existing = s.signalHistory[m][pend.issue];
-      const rec: SignalHistoryRecord = existing
-        ? cloneJson(existing)
-        : {
-            issue: String(pend.issue),
-            mode: m,
-            prediction: pend.size,
-            color: pend.color || null,
-            numbers: pend.numbers || [],
-            agreement: pend.agree ? Math.round(pend.agree * 10) / 10 : null,
-            level: pend.level || 1,
-            mult: pend.mult || 1,
-            gate: pend.gate || null,
-            skip: false,
-            skipReason: null,
-            systemVersion: s.sys.version,
-            createdAt: Date.now(),
-            deviceId: s.deviceId,
-          };
-      rec.skip = false;
-      rec.skipReason = null;
-      rec.result = won ? 'WIN' : 'LOSS';
-      rec.verdictWon = won;
-      rec.actualNum = found.num;
-      rec.actualSize = actual;
-      rec.settledAt = Date.now();
-      s.signalHistory[m][pend.issue] = rec;
-      pruneHistory(m);
-      LS.set('signalHistory', s.signalHistory);
-      fbQueueWrite('PUT', `signals/${m}/${pend.issue}`, rec);
+      if (!isIssueDismissed(m, pend.issue)) {
+        const box = { ...(s.signalHistory[m] || {}) };
+        const existing = box[pend.issue];
+        const rec: SignalHistoryRecord = existing
+          ? cloneJson(existing)
+          : {
+              issue: String(pend.issue),
+              mode: m,
+              prediction: pend.size,
+              color: pend.color || null,
+              numbers: pend.numbers || [],
+              agreement: pend.agree ? Math.round(pend.agree * 10) / 10 : null,
+              level: pend.level || 1,
+              mult: pend.mult || 1,
+              gate: pend.gate || null,
+              skip: false,
+              skipReason: null,
+              systemVersion: s.sys.version,
+              createdAt: Date.now(),
+              deviceId: s.deviceId,
+            };
+        rec.skip = false;
+        rec.skipReason = null;
+        rec.result = won ? 'WIN' : 'LOSS';
+        rec.verdictWon = won;
+        rec.actualNum = found.num;
+        rec.actualSize = actual;
+        rec.settledAt = Date.now();
+        box[pend.issue] = rec;
+        s.signalHistory = { ...s.signalHistory, [m]: box };
+        pruneHistory(m);
+        commitSignalHistory();
+        fbQueueWrite('PUT', `signals/${m}/${pend.issue}`, rec);
+      }
       fbSyncState();
 
       delete s.signalByDur[m];
@@ -1110,28 +1150,36 @@ export default function App() {
       // Merge remote signals
       if (sigRes.ok && sigRes.value && typeof sigRes.value === 'object') {
         const remoteSigs = sigRes.value as Record<string, Record<string, SignalHistoryRecord>>;
+        let mergedRemote = false;
         MODES.forEach((m) => {
           const box = remoteSigs[m];
           if (!box || typeof box !== 'object') return;
-          if (!s.signalHistory[m]) s.signalHistory[m] = {};
+          const nextBox = { ...(s.signalHistory[m] || {}) };
           Object.keys(box).forEach((issue) => {
             const r = box[issue];
             if (!r || typeof r !== 'object' || !r.prediction) return;
-            const local = s.signalHistory[m][issue];
+            if (isIssueDismissed(m, issue, r.createdAt)) return;
+            const local = nextBox[issue];
             if (!local) {
-              s.signalHistory[m][issue] = r;
+              nextBox[issue] = r;
+              mergedRemote = true;
               return;
             }
             const rSettled = r.result && r.result !== 'PENDING';
             const lSettled = local.result && local.result !== 'PENDING';
-            if (rSettled && !lSettled) s.signalHistory[m][issue] = r;
-            else if (!rSettled && !lSettled && (r.createdAt || 0) < (local.createdAt || Infinity)) {
-              s.signalHistory[m][issue] = r;
+            if (rSettled && !lSettled) {
+              nextBox[issue] = r;
+              mergedRemote = true;
+            } else if (!rSettled && !lSettled && (r.createdAt || 0) < (local.createdAt || Infinity)) {
+              nextBox[issue] = r;
+              mergedRemote = true;
             }
           });
+          s.signalHistory = { ...s.signalHistory, [m]: nextBox };
           pruneHistory(m);
         });
-        LS.set('signalHistory', s.signalHistory);
+        if (mergedRemote) commitSignalHistory();
+        else LS.set('signalHistory', s.signalHistory);
       }
 
       // Reconcile state
@@ -1180,11 +1228,17 @@ export default function App() {
       // Seed pending from latest if empty
       if (latestRes.ok && latestRes.value && typeof latestRes.value === 'object') {
         const latest = latestRes.value as Record<string, SignalHistoryRecord>;
+        let latestMerged = false;
         MODES.forEach((m) => {
           const r = latest[m];
           if (!r || !r.issue || !r.prediction) return;
-          if (!s.signalHistory[m]) s.signalHistory[m] = {};
-          if (!s.signalHistory[m][r.issue]) s.signalHistory[m][r.issue] = r;
+          if (isIssueDismissed(m, String(r.issue), r.createdAt)) return;
+          const nextBox = { ...(s.signalHistory[m] || {}) };
+          if (!nextBox[r.issue]) {
+            nextBox[r.issue] = r;
+            s.signalHistory = { ...s.signalHistory, [m]: nextBox };
+            latestMerged = true;
+          }
           if (s.pending[m]) return;
           if ((s.settled[m] || []).includes(String(r.issue))) return;
           if (getCurrentIssueKey(m) !== String(r.issue)) return;
@@ -1211,6 +1265,7 @@ export default function App() {
           LS.set('pending', s.pending);
           delete s.signalByDur[m];
         });
+        if (latestMerged) commitSignalHistory();
       }
 
       if (systemApplied && !restored) {
@@ -1330,9 +1385,11 @@ export default function App() {
         if (s.conn[m].ok) return;
         const r = latest[m];
         if (!r || !r.issue || !r.prediction) return;
-        if (!s.signalHistory[m]) s.signalHistory[m] = {};
-        if (!s.signalHistory[m][r.issue]) {
-          s.signalHistory[m][r.issue] = r;
+        if (isIssueDismissed(m, String(r.issue), r.createdAt)) return;
+        const nextBox = { ...(s.signalHistory[m] || {}) };
+        if (!nextBox[r.issue]) {
+          nextBox[r.issue] = r;
+          s.signalHistory = { ...s.signalHistory, [m]: nextBox };
           changed = true;
         }
         const cur = s.pending[m];
@@ -1362,7 +1419,7 @@ export default function App() {
         }
       });
       if (changed) {
-        LS.set('signalHistory', s.signalHistory);
+        commitSignalHistory();
         LS.set('pending', s.pending);
         bump();
       }
@@ -1783,21 +1840,46 @@ export default function App() {
 
   const handleClearHistory = (scope: 'ALL' | Mode) => {
     const s = storeRef.current;
+    const now = Date.now();
     const targets: Mode[] = scope === 'ALL' ? MODES.slice() : [scope];
+    const nextHistory = { ...s.signalHistory };
+
     targets.forEach((m) => {
-      s.signalHistory[m] = {};
+      const activeIssue = s.pending[m]?.issue || getCurrentIssueKey(m);
+      if (activeIssue) markDismissedIssue(m, activeIssue);
+      Object.keys(nextHistory[m] || {}).forEach((iss) => markDismissedIssue(m, iss));
+      s.clearedAt[m] = now;
+      nextHistory[m] = {};
       s.stats[m] = { pass: 0, fail: 0 };
       s.engineStats[m] = freshEngineStats();
       s.settled[m] = [];
+      const ls = getLevelState(m);
+      ls.lvl = 1;
+      ls.recent = [];
+      ls.consecutiveSkips = 0;
+      delete s.pending[m];
+      delete s.signalByDur[m];
       fbQueueWrite('DELETE', `signals/${m}`);
+      fbQueueWrite('DELETE', `latest/${m}`);
     });
-    LS.set('signalHistory', s.signalHistory);
+    if (scope === 'ALL') {
+      fbQueueWrite('DELETE', 'signals');
+      fbQueueWrite('DELETE', 'latest');
+    }
+
+    s.signalHistory = nextHistory;
+    LS.set('clearedAt', s.clearedAt);
+    LS.set('dismissedIssues', s.dismissedIssues);
     LS.set('stats', s.stats);
     LS.set('engineStats', s.engineStats);
     LS.set('settled', s.settled);
+    LS.set('level', s.level);
+    LS.set('pending', s.pending);
+    commitSignalHistory();
     fbSyncState();
+    fbScheduleFlush(0);
     showToast(
-      scope === 'ALL' ? 'All signal history cleared' : `WinGo ${scope} history cleared`,
+      scope === 'ALL' ? 'All signal history & statuses cleared' : `WinGo ${scope} history cleared`,
       'info'
     );
     bump();
@@ -1809,12 +1891,16 @@ export default function App() {
     if (!box || !box[issue]) return;
     const rec = box[issue];
     const res = rec.result || 'PENDING';
-    delete box[issue];
+    const nextBox = { ...box };
+    delete nextBox[issue];
+    s.signalHistory = { ...s.signalHistory, [mode]: nextBox };
+    markDismissedIssue(mode, issue);
 
     if (s.settled[mode]) {
       s.settled[mode] = s.settled[mode].filter((x) => x !== issue);
     }
-    if (s.pending[mode]?.issue === issue) {
+    const wasPending = s.pending[mode]?.issue === issue;
+    if (wasPending) {
       delete s.pending[mode];
       delete s.signalByDur[mode];
     }
@@ -1833,50 +1919,76 @@ export default function App() {
       }
     }
 
-    LS.set('signalHistory', s.signalHistory);
+    LS.set('dismissedIssues', s.dismissedIssues);
     LS.set('stats', s.stats);
     LS.set('engineStats', s.engineStats);
     LS.set('settled', s.settled);
     LS.set('pending', s.pending);
-    fbQueueWrite('DELETE', `signals/${mode}/${issue}`);
+    commitSignalHistory();
+    if (Object.keys(nextBox).length === 0) {
+      fbQueueWrite('DELETE', `signals/${mode}`);
+      fbQueueWrite('DELETE', `latest/${mode}`);
+    } else {
+      fbQueueWrite('DELETE', `signals/${mode}/${issue}`);
+      if (wasPending || res === 'PENDING') {
+        fbQueueWrite('DELETE', `latest/${mode}`);
+      }
+    }
     fbSyncState();
+    fbScheduleFlush(0);
     showToast(`Removed ${mode} ${shortIssue(issue)}`, 'info');
     bump();
   };
 
-  const handleRemoveHistoryByStatus = (scope: 'ALL' | Mode, status: 'WIN' | 'LOSS' | 'PENDING') => {
+  const handleRemoveHistoryByStatus = (
+    scope: 'ALL' | Mode,
+    status: 'ALL' | 'WIN' | 'LOSS' | 'PENDING' | 'SKIP'
+  ) => {
     const s = storeRef.current;
+    if (status === 'ALL') {
+      handleClearHistory(scope);
+      return;
+    }
     const targets: Mode[] = scope === 'ALL' ? MODES.slice() : [scope];
+    const nextHistory = { ...s.signalHistory };
     let removed = 0;
 
     targets.forEach((m) => {
-      const box = s.signalHistory[m];
-      if (!box) return;
-      const keys = Object.keys(box);
+      const origBox = nextHistory[m];
+      if (!origBox) return;
+      const nextBox = { ...origBox };
+      const keys = Object.keys(nextBox);
       const removedIssues: string[] = [];
       let winDec = 0;
       let lossDec = 0;
+      let clearedPending = false;
 
       keys.forEach((issue) => {
-        const rec = box[issue];
+        const rec = nextBox[issue];
         const res = rec?.result || 'PENDING';
+        const isSkipStatus = res !== 'WIN' && res !== 'LOSS' && res !== 'PENDING';
         const match =
           (status === 'WIN' && res === 'WIN') ||
           (status === 'LOSS' && res === 'LOSS') ||
-          (status === 'PENDING' && res === 'PENDING');
+          (status === 'PENDING' && res === 'PENDING') ||
+          (status === 'SKIP' && (isSkipStatus || Boolean(rec?.skip)));
         if (!match) return;
-        delete box[issue];
+        delete nextBox[issue];
+        markDismissedIssue(m, issue);
         removedIssues.push(issue);
         removed++;
         if (res === 'WIN') winDec++;
         else if (res === 'LOSS') lossDec++;
+        if (res === 'PENDING') clearedPending = true;
         if (s.pending[m]?.issue === issue) {
           delete s.pending[m];
           delete s.signalByDur[m];
+          clearedPending = true;
         }
       });
 
       if (removedIssues.length > 0) {
+        nextHistory[m] = nextBox;
         if (s.settled[m]) {
           const dropSet = new Set(removedIssues);
           s.settled[m] = s.settled[m].filter((x) => !dropSet.has(x));
@@ -1891,10 +2003,12 @@ export default function App() {
           es.muse.pass = Math.max(0, es.muse.pass - winDec);
           es.muse.fail = Math.max(0, es.muse.fail - lossDec);
         }
-        if (Object.keys(box).length === 0) {
+        if (Object.keys(nextBox).length === 0) {
           fbQueueWrite('DELETE', `signals/${m}`);
+          fbQueueWrite('DELETE', `latest/${m}`);
         } else {
           removedIssues.forEach((iss) => fbQueueWrite('DELETE', `signals/${m}/${iss}`));
+          if (clearedPending) fbQueueWrite('DELETE', `latest/${m}`);
         }
       }
     });
@@ -1904,12 +2018,15 @@ export default function App() {
       return;
     }
 
-    LS.set('signalHistory', s.signalHistory);
+    s.signalHistory = nextHistory;
+    LS.set('dismissedIssues', s.dismissedIssues);
     LS.set('stats', s.stats);
     LS.set('engineStats', s.engineStats);
     LS.set('settled', s.settled);
     LS.set('pending', s.pending);
+    commitSignalHistory();
     fbSyncState();
+    fbScheduleFlush(0);
     showToast(`Removed ${removed} ${status} record${removed > 1 ? 's' : ''}`, 'info');
     bump();
   };
@@ -1929,6 +2046,7 @@ export default function App() {
     LS.set('engineStats', s.engineStats);
     LS.set('level', s.level);
     fbSyncState();
+    fbScheduleFlush(0);
     showToast(
       scope === 'ALL' ? 'W/L status counters reset' : `WinGo ${scope} W/L stats reset`,
       'info'
@@ -2162,6 +2280,7 @@ export default function App() {
           <div key="tab-history" className="anim-view-enter">
             <HistoryView
               signalHistory={s.signalHistory}
+              historyRev={s.historyRev}
               currentDur={dur}
               onNotify={showToast}
               onClearHistory={handleClearHistory}
